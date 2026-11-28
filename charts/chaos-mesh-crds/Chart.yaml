@@ -6,8 +6,8 @@ description: >-
   CustomResourceDefinitions for Chaos Mesh (chaos experiments, schedules,
   workflows)
 type: application
-version: 2.8.10
-appVersion: 2.8.8
+version: 2.8.11
+appVersion: 2.8.9
 kubeVersion: ">=1.16.0-0"
 home: https://chaos-mesh.org
 icon: https://raw.githubusercontent.com/chaos-mesh/chaos-mesh/master/static/logo.svg
@@ -144,13 +144,13 @@ annotations:
     - name: Upstream repository
       url: https://github.com/chaos-mesh/chaos-mesh
     - name: Upstream CRD source (config/crd/bases)
-      url: https://github.com/chaos-mesh/chaos-mesh/tree/v2.8.8/config/crd/bases
+      url: https://github.com/chaos-mesh/chaos-mesh/tree/v2.8.9/config/crd/bases
     - name: Chart source
       url: https://github.com/spnngl/charts/tree/main/charts/chaos-mesh-crds
     - name: Verify signature and attestations
       url: https://github.com/spnngl/charts#verifying-what-you-install
   charts.spnngl.io/upstream-repo: https://github.com/chaos-mesh/chaos-mesh
-  charts.spnngl.io/upstream-tag: v2.8.8
-  charts.spnngl.io/upstream-commit: 3ffa399f44be86c12acb1b05228f8384b7ee8b31
+  charts.spnngl.io/upstream-tag: v2.8.9
+  charts.spnngl.io/upstream-commit: a41dfe73e55ecc3b141e452c71eb7a5bd26e387d
   artifacthub.io/changes: |
-    - Upstream CRDs updated from v2.8.7 to v2.8.8
+    - Upstream CRDs updated from v2.8.8 to v2.8.9
