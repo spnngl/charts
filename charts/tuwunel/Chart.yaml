@@ -40,7 +40,7 @@ annotations:
     - name: livekit
       image: ghcr.io/spnngl/images/livekit:1.13.10@sha256:f5ad15d7762e1abbfaa9c90aca6ef2d6ddf23e884b9f4f999e34b7d0609ceed3
     - name: lk-jwt-service
-      image: ghcr.io/spnngl/images/lk-jwt-service:0.9.0@sha256:c40cb53984a3a29513c4e93aa1a6366cddcced6d812837bd6377b2ed5dbe6349
+      image: ghcr.io/spnngl/images/lk-jwt-service:0.9.0@sha256:6c157b4b4c159e7aa7e7223dcc5c1bf370cda90761c1787839f3ecc22c13a91e
   artifacthub.io/links: |-
     - name: Upstream project
       url: https://tuwunel.chat
