@@ -3,7 +3,7 @@ apiVersion: v2
 name: configarr
 description: Configarr as a hardened CronJob that syncs TRaSH-Guides profiles and settings as code into Sonarr, Radarr and Prowlarr
 type: application
-version: 0.1.17
+version: 0.1.18
 # renovate: datasource=docker depName=ghcr.io/spnngl/images/configarr
 appVersion: "1.39.1"
 kubeVersion: ">=1.33.0-0"
@@ -29,7 +29,7 @@ annotations:
   # configarr.image). Renovate updates tag and digest together.
   artifacthub.io/images: |
     - name: configarr
-      image: ghcr.io/spnngl/images/configarr:1.39.1@sha256:1ea9c77cb020ce967cf1f40440a9212055da5b4d9d2cb102e12757ef0dd01496
+      image: ghcr.io/spnngl/images/configarr:1.39.1@sha256:91a27272410e20d5f17bb725640e8d3a8da4ea282c8cf4095a28b25c9009f6f9
   artifacthub.io/links: |-
     - name: Upstream project
       url: https://configarr.de
