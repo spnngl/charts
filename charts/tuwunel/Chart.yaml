@@ -3,7 +3,7 @@ apiVersion: v2
 name: tuwunel
 description: Tuwunel Matrix homeserver as a hardened single-replica StatefulSet, with an optional Cinny web client and LiveKit for calls
 type: application
-version: 0.2.19
+version: 0.2.20
 # renovate: datasource=docker depName=ghcr.io/spnngl/images/tuwunel
 appVersion: "1.9.4"
 kubeVersion: ">=1.33.0-0"
@@ -38,7 +38,7 @@ annotations:
     - name: cinny
       image: ghcr.io/spnngl/images/cinny:4.12.7@sha256:90ee88777d209eebcecc047391d4c5a178c5a650bc4f5076344c479d5f6a315b
     - name: livekit
-      image: ghcr.io/spnngl/images/livekit:1.13.10@sha256:f5ad15d7762e1abbfaa9c90aca6ef2d6ddf23e884b9f4f999e34b7d0609ceed3
+      image: ghcr.io/spnngl/images/livekit:1.13.10@sha256:a1c3d512427720b3a4764077830ad58265b6ccdd2138d95ca2465960c5908b76
     - name: lk-jwt-service
       image: ghcr.io/spnngl/images/lk-jwt-service:0.9.0@sha256:6c157b4b4c159e7aa7e7223dcc5c1bf370cda90761c1787839f3ecc22c13a91e
   artifacthub.io/links: |-
