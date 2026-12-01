@@ -3,7 +3,7 @@ apiVersion: v2
 name: mjolnir
 description: Mjolnir Matrix moderation bot as a hardened single-replica StatefulSet
 type: application
-version: 0.1.10
+version: 0.1.11
 # renovate: datasource=docker depName=ghcr.io/spnngl/images/mjolnir
 appVersion: "2.0.2"
 kubeVersion: ">=1.33.0-0"
@@ -27,7 +27,7 @@ annotations:
   # mjolnir.image). Renovate updates tag and digest together.
   artifacthub.io/images: |
     - name: mjolnir
-      image: ghcr.io/spnngl/images/mjolnir:2.0.2@sha256:200a5e2c7a4c98900c4295ee8d7d4816ace8f4114b8911c1fc5832bb78c46978
+      image: ghcr.io/spnngl/images/mjolnir:2.0.2@sha256:ea5be1a7b743f5a35c7cca008b4827ae67293db8211a5d4b2d146301f7bfc12d
   artifacthub.io/links: |-
     - name: Upstream repository
       url: https://github.com/matrix-org/mjolnir
