@@ -3,7 +3,7 @@ apiVersion: v2
 name: numa-dns
 description: Numa DNS resolver (ad blocking, local zones, DoT and DoH behind an ingress) running as a hardened, highly available Deployment
 type: application
-version: 0.2.12
+version: 0.2.13
 # renovate: datasource=docker depName=ghcr.io/spnngl/images/numa-dns
 appVersion: "0.25.2"
 kubeVersion: ">=1.33.0-0"
@@ -27,7 +27,7 @@ annotations:
   # numa-dns.image). Renovate updates tag and digest together.
   artifacthub.io/images: |
     - name: numa-dns
-      image: ghcr.io/spnngl/images/numa-dns:0.25.2@sha256:a9c7e171367d875822d42034d53ff6670a337c6e66b99062d67638da6fb56fe8
+      image: ghcr.io/spnngl/images/numa-dns:0.25.2@sha256:6ba912ca91d02694660d1a31ad5f1b73ba1f100bfd350c13bf85c1abf06e5763
   artifacthub.io/links: |-
     - name: Upstream project
       url: https://github.com/razvandimescu/numa
