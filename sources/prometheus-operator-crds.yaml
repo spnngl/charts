@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=./schema.json
+name: prometheus-operator-crds
+description: >-
+  CustomResourceDefinitions for Prometheus Operator (Prometheus, Alertmanager,
+  ServiceMonitor, PodMonitor, PrometheusRule and related monitoring.coreos.com
+  resources)
+upstream:
+  repo: https://github.com/prometheus-operator/prometheus-operator
+  homepage: https://prometheus-operator.dev
+  icon: https://raw.githubusercontent.com/cncf/artwork/main/projects/prometheus/icon/color/prometheus-icon-color.svg
+  license: Apache-2.0
+version:
+  # Repo also carries `pkg/apis/monitoring/v*` and `pkg/client/v*` tags; this
+  # pattern excludes them and pre-releases.
+  tagPattern: '^v(\d+\.\d+\.\d+)$'
+  allow: all
+  current: v0.95.2
+sources:
+  # controller-gen output, also what prometheus-community's
+  # prometheus-operator-crds chart ships. The sibling `-crd-full` directory
+  # also serves AlertmanagerConfig v1beta1, which needs the operator's
+  # conversion webhook: a CRD-only chart cannot provide it.
+  - kind: git-path
+    path: example/prometheus-operator-crd
+transform:
+  include: []
+  exclude: []
+  patches: []
+  # ~1.3 MB release with docs: `helm install` fails with `Secret ... data: Too
+  # long: may not be more than 1048576 bytes` (tested on kind).
+  stripDocs: true
