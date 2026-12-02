@@ -61,6 +61,7 @@ Two kinds of charts live here:
 | [`kubemod-crds`](./charts/kubemod-crds) | [kubemod/kubemod](https://github.com/kubemod/kubemod) | ModRule |
 | [`kyverno-crds`](./charts/kyverno-crds) | [kyverno/kyverno](https://github.com/kyverno/kyverno) | kyverno.io and CEL (policies.kyverno.io) policies, exceptions, policy reports (schema docs stripped, see below) |
 | [`orc-crds`](./charts/orc-crds) | [k-orc/openstack-resource-controller](https://github.com/k-orc/openstack-resource-controller) | OpenStack resources |
+| [`prometheus-operator-crds`](./charts/prometheus-operator-crds) | [prometheus-operator/prometheus-operator](https://github.com/prometheus-operator/prometheus-operator) | Prometheus, Alertmanager, ServiceMonitor, PodMonitor, PrometheusRule, ScrapeConfig, ThanosRuler (schema docs stripped, see below) |
 | [`topolvm-crds`](./charts/topolvm-crds) | [topolvm/topolvm](https://github.com/topolvm/topolvm) | LogicalVolume |
 | [`traefik-crds`](./charts/traefik-crds) | [traefik/traefik](https://github.com/traefik/traefik) | traefik.io (IngressRoutes, Middlewares, TLS options, transports) |
 | [`trivy-operator-crds`](./charts/trivy-operator-crds) | [aquasecurity/trivy-operator](https://github.com/aquasecurity/trivy-operator) | security reports (vulnerability, config audit, RBAC, infra, exposed secrets, SBOM, compliance) |
@@ -107,7 +108,7 @@ or the chart's Artifact Hub page.
 - `gateway-api-crds` (standard channel) and `gateway-api-exp-crds`
   (experimental channel) define the same CRD names and cannot be installed
   together.
-- `kyverno-crds` ships its CRDs without field-level schema documentation
+- `kyverno-crds` and `prometheus-operator-crds` ship their CRDs without field-level schema documentation
   (descriptions, titles, examples): with it, the release exceeds Helm's default release
   storage (one Secret, 1 MiB). Validation is unchanged; `kubectl explain`
   shows field types only.
