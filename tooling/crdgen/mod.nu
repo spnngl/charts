@@ -47,8 +47,9 @@ def pipeline [manifest: record]: nothing -> record {
 
 # Generate a chart into a fresh temp dir; returns {dir, summary}. The caller owns
 # the parent of `dir` and removes it (`install` and `check` do); on failure
-# it is removed here.
-export def generate [manifest: record, --skip-validate]: nothing -> record {
+# it is removed here. Not named `generate`: that shadows the built-in in the
+# modules this file imports (sanitize.nu uses it).
+export def generate-chart [manifest: record, --skip-validate]: nothing -> record {
   let chart = (pipeline $manifest)
   let tmp = (mktemp -d -t $"crdgen-($manifest.name).XXXXXX")
   try {
@@ -110,7 +111,7 @@ export def "main regen" [
   --json # print the summary rows as JSON
 ]: nothing -> nothing {
   let results = (select-manifests $names $all | each {|m|
-    let g = (generate $m --skip-validate=$skip_validate)
+    let g = (generate-chart $m --skip-validate=$skip_validate)
     install $g.dir $m.name
     $g.summary
   })
@@ -141,7 +142,7 @@ export def "main check" [
   --all # check every chart
 ]: nothing -> nothing {
   let drift = (select-manifests $names $all | each {|m|
-    let g = (generate $m)
+    let g = (generate-chart $m)
     try {
       let committed = ($REPO_ROOT | path join "charts" $m.name)
       let a = (version dir-hashes $g.dir | sort-by path)
@@ -189,7 +190,7 @@ export def "main sync" [
     } else {
       set-pin ($REPO_ROOT | path join "sources" $"($m.name).yaml") $latest.tag
       let fresh = (manifest load ($REPO_ROOT | path join "sources" $"($m.name).yaml"))
-      let g = (generate $fresh)
+      let g = (generate-chart $fresh)
       install $g.dir $m.name
       {name: $m.name, from: $m.version.current, to: $latest.tag, updated: true, version: $g.summary.version}
     }
