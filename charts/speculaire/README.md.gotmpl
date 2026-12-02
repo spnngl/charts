@@ -106,21 +106,11 @@ layout lists its own directories, symlink targets included.
 The default image is `appVersion` pinned by the digest recorded in the
 `artifacthub.io/images` annotation of `Chart.yaml`.
 
-Spéculaire has no release yet: spnngl/images tags its image with the first
-8 characters of the commit it builds (`3e1010cf`), and `appVersion` is that
-tag. Renovate cannot order commit tags, so a manager of its own
-(`renovate.json5`, `custom.speculaire-*`) reads the newest commit tag and its
-digest from Docker Hub's tag list (`docker.io/loladelannoy/speculaire`, the
-same digests as ghcr.io) and moves `appVersion`, the tag and the digest in
-one PR, merged by hand. At the first release: put back the
-`# renovate: datasource=docker depName=ghcr.io/spnngl/images/speculaire`
-line above `appVersion`, set `appVersion` and the annotation to the version
-tag and its digest, and delete the `speculaire` custom manager and
-custom datasources from `renovate.json5` (their 8-hex patterns stop matching
-by themselves). The shared chart manager then tracks version tags.
+`appVersion` is a Spéculaire release, which spnngl/images tags by version.
+Renovate's chart manager moves `appVersion`, the tag and the digest in one
+PR, merged by hand.
 
-Setting `image.tag` drops the chart's digest; add `image.digest` to pin
-the tag again (`image.digest` without `image.tag` is an error). Setting `image.tag` drops that digest; add `image.digest` to pin
+Setting `image.tag` drops that digest; add `image.digest` to pin
 the tag again (`image.digest` without `image.tag` is an error). The agents,
 the reflectors and the init container run the same image, except that
 `reflector.image.tag` (and `digest`) moves the reflectors alone.
