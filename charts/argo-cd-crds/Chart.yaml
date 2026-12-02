@@ -6,8 +6,8 @@ description: >-
   CustomResourceDefinitions for Argo CD (Applications, ApplicationSets,
   AppProjects)
 type: application
-version: 3.6.3
-appVersion: 3.6.3
+version: 3.6.4
+appVersion: 3.6.4
 kubeVersion: ">=1.16.0-0"
 home: https://argo-cd.readthedocs.io
 icon: >-
@@ -45,13 +45,13 @@ annotations:
     - name: Upstream repository
       url: https://github.com/argoproj/argo-cd
     - name: Upstream CRD source (manifests/crds)
-      url: https://github.com/argoproj/argo-cd/tree/v3.6.3/manifests/crds
+      url: https://github.com/argoproj/argo-cd/tree/v3.6.4/manifests/crds
     - name: Chart source
       url: https://github.com/spnngl/charts/tree/main/charts/argo-cd-crds
     - name: Verify signature and attestations
       url: https://github.com/spnngl/charts#verifying-what-you-install
   charts.spnngl.io/upstream-repo: https://github.com/argoproj/argo-cd
-  charts.spnngl.io/upstream-tag: v3.6.3
-  charts.spnngl.io/upstream-commit: b4accc482028fd529b3e4508ef9f28977b552b50
+  charts.spnngl.io/upstream-tag: v3.6.4
+  charts.spnngl.io/upstream-commit: 79451a971995f2e3d61cb6dd222755f78c172afd
   artifacthub.io/changes: |
-    - Upstream CRDs updated from v3.6.2 to v3.6.3
+    - Upstream CRDs updated from v3.6.3 to v3.6.4
