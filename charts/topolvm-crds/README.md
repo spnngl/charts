@@ -5,7 +5,7 @@
 CustomResourceDefinitions for TopoLVM (LogicalVolume, topolvm.io and legacy topolvm.cybozu.com groups).
 
 CRDs are copied verbatim from [topolvm/topolvm](https://github.com/topolvm/topolvm)
-at tag [`v0.42.1`](https://github.com/topolvm/topolvm/tree/v0.42.1) (commit `9288ec8ee626d51a78dfdaefbabdcc8e049a3732`),
+at tag [`v0.43.0`](https://github.com/topolvm/topolvm/tree/v0.43.0) (commit `ea3ff237a3baaa11cd3aa92c74b78dbdfbff7de2`),
 path(s) `config/crd/bases`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
