@@ -229,6 +229,15 @@ def tests []: nothing -> list<record<name: string, run: closure>> {
         }
       }
     }}
+    {name: "sanitize stripDocs walks schemas deeper than Nushell's recursion limit", run: {
+      let w = (fixture-docs "strip-docs" | get 0)
+      # Prometheus Operator CRDs nest 13 levels; the recursive walk broke at ~7.
+      let nest = {|doc| 1..100 | reduce --fold ({type: "string"} | merge $doc) {|_, acc| {type: "object", properties: {child: $acc}} | merge $doc } }
+      let deep = ($w | upsert spec.versions.0.schema.openAPIV3Schema (do $nest {description: "d"}))
+      let s = (sanitize crd $deep ($NO_TRANSFORM | upsert stripDocs true))
+      let expected = (do $nest {} | insert description "d")
+      assert equal $s.spec.versions.0.schema.openAPIV3Schema $expected
+    }}
     {name: "dedupe merges identical, fails on conflict", run: {
       let a = (fixture-docs "layout-a")
       assert equal (dedupe crds ($a | append $a) | length) 3

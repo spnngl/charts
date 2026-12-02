@@ -30,23 +30,38 @@ def update-key [r: record, key: string, f: closure]: nothing -> record {
   if $v == null { $r } else { $r | upsert $cp (do $f $v) }
 }
 
-# Remove DOC_KEYS from a schema node and, recursively, from its sub-schemas.
-# Non-record nodes (`additionalProperties: true`, string-list dependencies) pass through.
+# Paths (segment lists) from a schema node to its direct record sub-schemas.
+# Non-record nodes (`additionalProperties: true`, string-list dependencies) have none.
+# `any`: a schema node is a record, or a bool/list in places (external data).
+def "strip-docs children" [s: any]: nothing -> list<list<any>> {
+  if ($s | describe -d).type != record { return [] }
+  let maps = ($SCHEMA_MAP_KEYS | each {|k|
+    let m = ($s | get -o $k)
+    if ($m | describe -d).type == record { $m | columns | each {|name| [$k $name] } } else { [] }
+  })
+  let lists = ($SCHEMA_LIST_KEYS ++ $SCHEMA_KEYS | each {|k|
+    let l = ($s | get -o $k)
+    if ($l | describe -d).type == list { 0..<($l | length) | each {|i| [$k $i] } } else { [] }
+  })
+  let singles = ($SCHEMA_KEYS | each {|k| [$k] })
+  $maps ++ $lists | flatten | append $singles
+  | where {|p| ($s | get -o ($p | into cell-path) | describe -d).type == record }
+}
+
+# Remove DOC_KEYS from a schema node and from all its sub-schemas.
+# Walks level by level, without recursion: schemas embedding pod specs nest
+# deeper than Nushell's recursion limit allows, and that limit cannot be
+# raised from a script on every Nushell version.
 # `any`: a schema node is a record, or a bool/list in places (external data).
 def "strip-docs schema" [s: any]: nothing -> any {
   if ($s | describe -d).type != record { return $s }
-  let s = ($s | reject -o ...$DOC_KEYS)
-  let s = ($SCHEMA_MAP_KEYS | reduce --fold $s {|k, acc|
-    update-key $acc $k {|m|
-      if ($m | describe -d).type != record { $m } else {
-        $m | columns | reduce --fold $m {|name, m2| update-key $m2 $name {|sub| strip-docs schema $sub } }
-      }
+  let paths = (generate {|level|
+    if ($level | is-empty) { {} } else {
+      let next = ($level | each {|p| strip-docs children ($s | get ($p | into cell-path)) | each {|c| $p ++ $c } } | flatten)
+      {out: $level, next: $next}
     }
-  })
-  let s = ($SCHEMA_LIST_KEYS | reduce --fold $s {|k, acc| update-key $acc $k {|l| $l | each {|sub| strip-docs schema $sub } } })
-  $SCHEMA_KEYS | reduce --fold $s {|k, acc|
-    update-key $acc $k {|v| if ($v | describe -d).type == list { $v | each {|sub| strip-docs schema $sub } } else { strip-docs schema $v } }
-  }
+  } [[]] | flatten)
+  $paths | reduce --fold $s {|p, acc| $acc | reject -o ...($DOC_KEYS | each {|k| $p ++ [$k] | into cell-path }) }
 }
 
 # Strip schema and printer-column documentation from every version of a CRD.
