@@ -152,6 +152,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
             - mountPath: /var/lib/kubelet/config.json
               name: auth
               readOnly: true
@@ -222,6 +224,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
             - mountPath: /var/lib/kubelet/config.json
               name: auth
               readOnly: true
@@ -276,6 +280,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
         - hostPath:
             path: /var/lib/kubelet/config.json
             type: File
@@ -419,6 +425,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
             - mountPath: /var/lib/kubelet/config.json
               name: auth
               readOnly: true
@@ -489,6 +497,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
             - mountPath: /var/lib/kubelet/config.json
               name: auth
               readOnly: true
@@ -543,6 +553,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
         - hostPath:
             path: /var/lib/kubelet/config.json
             type: File
@@ -695,6 +707,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
             - mountPath: /var/lib/kubelet/config.json
               name: auth
               readOnly: true
@@ -749,6 +763,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
         - hostPath:
             path: /var/lib/kubelet/config.json
             type: File
@@ -901,6 +917,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
             - mountPath: /var/lib/kubelet/config.json
               name: auth
               readOnly: true
@@ -955,6 +973,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
         - hostPath:
             path: /var/lib/kubelet/config.json
             type: File
