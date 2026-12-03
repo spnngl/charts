@@ -217,7 +217,8 @@ above `current` → rewrite `current` → run generator → branch
 summary → `gh pr merge --auto --rebase`. Runs as a GitHub App
 (`APP_CLIENT_ID`, `APP_PRIVATE_KEY`) so the PR triggers `pr.yml`. Failures
 (path moved, zero CRDs, dedupe conflict) open/update issue
-`sync failure: <name>`.
+`sync failure: <name>`: the body holds the latest failure; a comment is
+added only when the target tag changes.
 
 Sync PRs touch only `sources/<name>.yaml`, `charts/<name>/` and the root
 `NOTICE`, which carries no per-version data, so concurrent PRs do not

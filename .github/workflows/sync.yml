@@ -153,8 +153,14 @@ jobs:
             "$NAME" "$TO" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$(tail -n 60 sync.err)" "$NAME")"
           gh label create upstream-change --description "Upstream changed its CRD layout; manifest needs attention" --color D93F0B --force >/dev/null
           existing="$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number' || true)"
+          # The body always holds the latest failure. Comment (and notify) only
+          # when the target tag changes; a retry of the same tag stays silent.
           if [[ -n "$existing" ]]; then
-            gh issue comment "$existing" --body "$body"
+            previous="$(gh issue view "$existing" --json body -q .body)"
+            gh issue edit "$existing" --body "$body"
+            if [[ "$previous" != *"to upstream **$TO** failed"* ]]; then
+              gh issue comment "$existing" --body "$body"
+            fi
           else
             gh issue create --title "$title" --body "$body" --label upstream-change
           fi
