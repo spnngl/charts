@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=./schema.json
 name: kagent-crds
-description: CustomResourceDefinitions for kagent (agents, model configs, memories, tool and MCP servers)
+description: CustomResourceDefinitions for kagent (agents, agent and sandbox templates, harnesses, model configs, egress policies, remote MCP servers)
 upstream:
   repo: https://github.com/kagent-dev/kagent
   homepage: https://kagent.dev
@@ -11,11 +11,12 @@ version:
   # Pre-releases (-alpha, -beta, -rc) are excluded by the pattern.
   tagPattern: '^v(\d+\.\d+\.\d+)$'
   allow: all
-  current: v0.10.6
+  current: v1.0.1
 sources:
-  # controller-gen output; upstream's helm/kagent-crds chart copies these files.
+  # controller-gen writes plain CRD YAML straight into upstream's chart
+  # (go/Makefile CRD_OUTPUT_DIR, v1.0+; go/api/config/crd/bases before).
   - kind: git-path
-    path: go/api/config/crd/bases
+    path: helm/kagent-crds/templates
 transform:
   include: []
   exclude: []
