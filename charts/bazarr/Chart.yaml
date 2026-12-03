@@ -3,7 +3,7 @@ apiVersion: v2
 name: bazarr
 description: Bazarr subtitle manager for Sonarr and Radarr as a hardened single-replica StatefulSet, with SQLite or an external PostgreSQL
 type: application
-version: 0.1.27
+version: 0.1.28
 # renovate: datasource=docker depName=ghcr.io/spnngl/images/bazarr
 appVersion: "1.6.2"
 kubeVersion: ">=1.33.0-0"
@@ -27,7 +27,7 @@ annotations:
   # bazarr.image). Renovate updates tag and digest together.
   artifacthub.io/images: |
     - name: bazarr
-      image: ghcr.io/spnngl/images/bazarr:1.6.2@sha256:b7ccee416d86f0815b52e4a4c3d1b7440edca80a0ebd54b6b8aa161b8473cfab
+      image: ghcr.io/spnngl/images/bazarr:1.6.2@sha256:a20a8c5e21ae966711d562379d0a109f849cf8311f93928cf788563dfaf1297a
   artifacthub.io/links: |-
     - name: Upstream project
       url: https://www.bazarr.media
