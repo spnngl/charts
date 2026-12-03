@@ -5,8 +5,8 @@
 CustomResourceDefinitions for agentgateway (backends, models, parameters, policies).
 
 CRDs are copied verbatim from [agentgateway/agentgateway](https://github.com/agentgateway/agentgateway)
-at tag [`v1.7.0`](https://github.com/agentgateway/agentgateway/tree/v1.7.0) (commit `26f5aebe99a36a037fe54f8080a608aca5547e15`),
-path(s) `controller/install/helm/agentgateway-crds/templates`, and rendered as regular Helm templates so that
+at tag [`v1.8.1`](https://github.com/agentgateway/agentgateway/tree/v1.8.1) (commit `b22a72a024a29699b559ea8df2deb32c7bcb4ccf`),
+path(s) `controller/install/helm/agentgateway-crds`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
 ## Install

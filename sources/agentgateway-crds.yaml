@@ -10,12 +10,13 @@ version:
   # Pre-releases (-alpha, -beta, -rc) are excluded by the pattern.
   tagPattern: '^v(\d+\.\d+\.\d+)$'
   allow: all
-  current: v1.7.0
+  current: v1.8.1
 sources:
-  # Upstream's own agentgateway-crds chart keeps plain (untemplated) CRD YAML
-  # under templates/; read it as files rather than rendering the chart.
-  - kind: git-path
-    path: controller/install/helm/agentgateway-crds/templates
+  # Upstream's own agentgateway-crds chart: plain CRD YAML under templates/
+  # up to v1.7, then files/crds/ rendered by templates/crds.yaml (v1.8+).
+  # Rendering the chart covers both layouts.
+  - kind: helm-template
+    chartPath: controller/install/helm/agentgateway-crds
 transform:
   include: []
   exclude: []
