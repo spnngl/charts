@@ -1,0 +1,6 @@
+values:
+  mode: linkLocal
+  image:
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000001
+expect:
+  error: image.tag

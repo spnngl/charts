@@ -1,0 +1,8 @@
+values:
+  mode: linkLocal
+  updateStrategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 0
+expect:
+  error: must not both be 0

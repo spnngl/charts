@@ -1,0 +1,5 @@
+values:
+  mode: iptables
+  clusterDNSIP: fd00:10:96::a
+expect:
+  error: same IP family

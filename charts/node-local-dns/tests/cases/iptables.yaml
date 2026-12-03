@@ -1,0 +1,3 @@
+values:
+  mode: iptables
+  clusterDNSIP: 10.96.0.10

@@ -1,0 +1,28 @@
+{{- if eq .Values.mode "cilium" }}
+{{- /* Sends the cluster DNS Service traffic of each node to the cache on that
+node. Cilium maps the Service ports to the backend by name: the pods declare
+container ports dns and dns-tcp. */}}
+apiVersion: cilium.io/v2
+kind: CiliumLocalRedirectPolicy
+metadata:
+  labels:
+    {{- include "node-local-dns.labels" . | nindent 4 }}
+  name: {{ include "node-local-dns.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  redirectBackend:
+    localEndpointSelector:
+      matchLabels:
+        {{- include "node-local-dns.selectorLabels" . | nindent 8 }}
+    toPorts:
+      - name: dns
+        port: "53"
+        protocol: UDP
+      - name: dns-tcp
+        port: "53"
+        protocol: TCP
+  redirectFrontend:
+    serviceMatcher:
+      namespace: {{ .Release.Namespace }}
+      serviceName: {{ .Values.cilium.clusterDNSService }}
+{{- end }}

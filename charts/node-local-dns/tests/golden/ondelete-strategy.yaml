@@ -1,0 +1,229 @@
+---
+# Source: node-local-dns/templates/configmap.yaml
+apiVersion: v1
+data:
+  Corefile.base: |
+    cluster.local:53 {
+        errors
+        cache {
+            success 9984 30
+            denial 9984 5
+        }
+        reload
+        loop
+        bind 169.254.20.10
+        forward . __PILLAR__CLUSTER__DNS__ {
+            force_tcp
+        }
+        prometheus __PROMETHEUS__ENDPOINT__
+        health 169.254.20.10:8080
+    }
+    in-addr.arpa:53 {
+        errors
+        cache {
+            success 9984 30
+            denial 9984 5
+        }
+        reload
+        loop
+        bind 169.254.20.10
+        forward . __PILLAR__CLUSTER__DNS__ {
+            force_tcp
+        }
+        prometheus __PROMETHEUS__ENDPOINT__
+    }
+    ip6.arpa:53 {
+        errors
+        cache {
+            success 9984 30
+            denial 9984 5
+        }
+        reload
+        loop
+        bind 169.254.20.10
+        forward . __PILLAR__CLUSTER__DNS__ {
+            force_tcp
+        }
+        prometheus __PROMETHEUS__ENDPOINT__
+    }
+    .:53 {
+        errors
+        cache 30
+        reload
+        loop
+        bind 169.254.20.10
+        forward . __PILLAR__UPSTREAM__SERVERS__
+        prometheus __PROMETHEUS__ENDPOINT__
+    }
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: node-local-dns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: node-local-dns
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: node-local-dns-0.0.0
+  name: node-local-dns
+  namespace: node-local-dns
+---
+# Source: node-local-dns/templates/daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  annotations:
+    ignore-check.kube-linter.io/dnsconfig-options: "dnsPolicy Default: the cache resolves through the node's resolvers, never through cluster DNS (itself)."
+    ignore-check.kube-linter.io/drop-net-raw-capability: "iptables-legacy opens a raw socket to read and write the rules."
+    ignore-check.kube-linter.io/host-network: "The cache adds an interface and iptables rules on the node and listens on it: it must run in the host network namespace."
+    ignore-check.kube-linter.io/liveness-port: "The probes target the health port on the host network: a declared port would become a hostPort, which forbids a surging pod on the node."
+    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read; a nodeAffinity would be replaced by a user affinity override."
+    ignore-check.kube-linter.io/no-read-only-root-fs: "The image's iptables-wrapper relinks the iptables binaries on first use: every iptables call fails on a read-only root filesystem."
+    ignore-check.kube-linter.io/no-rolling-update-strategy: "updateStrategy.type is a user choice."
+    ignore-check.kube-linter.io/non-isolated-pod: "A host-network pod is not subject to NetworkPolicy."
+    ignore-check.kube-linter.io/readiness-port: "The probes target the health port on the host network: a declared port would become a hostPort, which forbids a surging pod on the node."
+    ignore-check.kube-linter.io/run-as-non-root: "Kubernetes has no ambient capabilities: only root holds NET_ADMIN, needed to add the interface and the iptables rules."
+    ignore-check.kube-linter.io/startup-port: "The probes target the health port on the host network: a declared port would become a hostPort, which forbids a surging pod on the node."
+  labels:
+    app.kubernetes.io/instance: node-local-dns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: node-local-dns
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: node-local-dns-0.0.0
+  name: node-local-dns
+  namespace: node-local-dns
+spec:
+  minReadySeconds: 10
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: node-local-dns
+      app.kubernetes.io/name: node-local-dns
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: node-local-dns
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: node-local-dns
+        app.kubernetes.io/version: 0.0.0
+        helm.sh/chart: node-local-dns-0.0.0
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - -conf=/run/node-cache/Corefile
+            - -health-port=8080
+            - -localip=169.254.20.10
+            - -metrics-listen-address=127.0.0.1:9353
+            - -prometheus-listen-address=127.0.0.1:9253
+            - -upstreamsvc=node-local-dns-upstream
+            - -skipteardown=true
+          env:
+            - name: GOMEMLIMIT
+              value: "120795955B"
+          image: "registry.k8s.io/dns/k8s-dns-node-cache:0.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              host: 169.254.20.10
+              path: /health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+          name: node-cache
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              host: 169.254.20.10
+              path: /health
+              port: 8080
+            periodSeconds: 10
+          resources:
+            limits:
+              memory: 128Mi
+            requests:
+              cpu: 25m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+              - NET_ADMIN
+              - NET_BIND_SERVICE
+              - NET_RAW
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: false
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              host: 169.254.20.10
+              path: /health
+              port: 8080
+            periodSeconds: 1
+          terminationMessagePolicy: FallbackToLogsOnError
+          volumeMounts:
+            - mountPath: /etc/coredns
+              name: config
+              readOnly: true
+            - mountPath: /run/node-cache
+              name: run
+            - mountPath: /run/xtables.lock
+              name: xtables-lock
+              readOnly: true
+      dnsPolicy: Default
+      enableServiceLinks: true
+      hostNetwork: true
+      nodeSelector:
+        kubernetes.io/os: linux
+      priorityClassName: system-node-critical
+      restartPolicy: Always
+      securityContext:
+        runAsUser: 0
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 30
+      tolerations:
+        - operator: Exists
+      volumes:
+        - configMap:
+            name: node-local-dns
+          name: config
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+          name: run
+        - hostPath:
+            path: /run/xtables.lock
+            type: FileOrCreate
+          name: xtables-lock
+  updateStrategy:
+    type: OnDelete
+---
+# Source: node-local-dns/templates/service-upstream.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    ignore-check.kube-linter.io/dangling-service: "It selects the cluster DNS pods (upstreamService.selector), which this chart does not deploy."
+  labels:
+    app.kubernetes.io/instance: node-local-dns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: node-local-dns
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: node-local-dns-0.0.0
+  name: node-local-dns-upstream
+  namespace: node-local-dns
+spec:
+  ports:
+    - name: dns
+      port: 53
+      protocol: UDP
+      targetPort: 53
+    - name: dns-tcp
+      port: 53
+      protocol: TCP
+      targetPort: 53
+  selector:
+    k8s-app: kube-dns
+  trafficDistribution: PreferSameZone

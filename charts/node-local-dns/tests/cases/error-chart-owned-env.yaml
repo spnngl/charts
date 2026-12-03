@@ -1,0 +1,7 @@
+values:
+  mode: linkLocal
+  extraEnv:
+    - name: GOMEMLIMIT
+      value: 1GiB
+expect:
+  error: "at '/extraEnv/0/name'"

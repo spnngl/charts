@@ -1,0 +1,5 @@
+values:
+  mode: linkLocal
+  extraArgs: [-localip=169.254.0.1]
+expect:
+  error: "at '/extraArgs/0'"

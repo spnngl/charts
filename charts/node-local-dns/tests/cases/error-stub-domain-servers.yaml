@@ -1,0 +1,8 @@
+values:
+  mode: linkLocal
+  corefile:
+    stubDomains:
+      - zones: [corp.example]
+        servers: []
+expect:
+  error: "at '/corefile/stubDomains/0/servers'"

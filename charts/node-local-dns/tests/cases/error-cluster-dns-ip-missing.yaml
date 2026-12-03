@@ -1,0 +1,4 @@
+values:
+  mode: iptables
+expect:
+  error: "at '/clusterDNSIP'"
