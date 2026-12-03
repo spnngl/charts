@@ -1,6 +1,11 @@
 values:
   persistence:
     type: emptyDir
+  config:
+    worker:
+      oci:
+        gcpolicy:
+        - maxUsedSpace: 50GB
   metrics:
     podMonitor:
       enabled: true

@@ -5,6 +5,8 @@ data:
   buildkitd.toml: |
     [worker]
       [worker.oci]
+        max-parallelism = 10
+        snapshotter = "overlayfs"
         [[worker.oci.gcpolicy]]
           keepDuration = "48h"
           maxUsedSpace = "40GB"
@@ -176,7 +178,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: e057775942fe5f3fe90f823667b5f1748e980289f1d86a8a776100c4827dd0dd
+        checksum/config: 30f88a528afe0bb521ce25f8562a786b8f008f67e9f5447c8b9bd9291827f6cc
       labels:
         app.kubernetes.io/instance: buildkit
         app.kubernetes.io/managed-by: Helm
@@ -207,6 +209,8 @@ spec:
             - /etc/buildkit/tls/tls.crt
             - --tlskey
             - /etc/buildkit/tls/tls.key
+            - --root
+            - /var/lib/buildkit
             - --config
             - /etc/buildkit/config/buildkitd.toml
             - --debugaddr
@@ -255,9 +259,9 @@ spec:
               - unix:///run/user/65532/buildkit/buildkitd.sock
               - debug
               - workers
-            failureThreshold: 3
+            failureThreshold: 6
             periodSeconds: 10
-            timeoutSeconds: 5
+            timeoutSeconds: 10
           resources:
             limits:
               memory: 4Gi

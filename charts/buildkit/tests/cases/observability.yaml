@@ -165,7 +165,7 @@ ruleTests:
           persistentvolumeclaim: state-buildkit-0
         exp_annotations:
           summary: A BuildKit cache volume is filling up.
-          description: "PVC buildkit/state-buildkit-0 has 5% free: buildkitd GC is not keeping up. Lower config.worker.oci.maxUsedSpace or grow the volume."
+          description: "PVC buildkit/state-buildkit-0 has 5% free: buildkitd GC is not keeping up. Lower the maxUsedSpace of config.worker.oci.gcpolicy or grow the volume."
   - name: restarts fire past 2 an hour, buildkitd only
     interval: 1m
     input_series:

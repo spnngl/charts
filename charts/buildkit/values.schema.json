@@ -307,7 +307,7 @@
     },
     "config": {
       "additionalProperties": true,
-      "description": "Free-form `buildkitd.toml` (`worker.oci`, `registry`, `gc`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Empty: upstream defaults (GC on, 50 history entries). Sizes can be strings (`maxUsedSpace: 400GB`).",
+      "description": "Free-form `buildkitd.toml` (`worker.oci`, `registry`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Maps merge with the defaults below, lists (`gcpolicy`) replace them, `null` drops one. Sizes can be strings (`400GB`, `75%`).",
       "propertyNames": {
         "not": {
           "enum": [
@@ -632,7 +632,7 @@
               "type": "number"
             },
             "cacheVolumeFreeRatio": {
-              "description": "`BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. GC keeps 20% free by default: below this, it is not keeping up.",
+              "description": "`BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. The chart's GC policy keeps 15% free: below this, it is not keeping up.",
               "exclusiveMinimum": 0,
               "maximum": 1,
               "type": "number"
@@ -937,7 +937,7 @@
           "additionalProperties": false,
           "properties": {
             "sizeLimit": {
-              "description": "Size limit (`type: emptyDir`). Empty: none, GC sizes from the node disk. Requires `config.worker.oci.maxUsedSpace` below it: the kubelet evicts the pod past the limit, before GC would run.",
+              "description": "Size limit (`type: emptyDir`). Empty: none. Requires a `maxUsedSpace` below it in `config.worker.oci.gcpolicy`: the kubelet evicts the pod past the limit, before GC would run.",
               "type": "string"
             }
           },
@@ -995,7 +995,7 @@
               "type": "object"
             },
             "size": {
-              "description": "Requested size. buildkitd GC keeps at most 80% of it used, capped at 100 GB (upstream default): above 125Gi, set `config.worker.oci.maxUsedSpace`. Immutable once installed: resize the PVCs, see the README.",
+              "description": "Requested size. The chart's GC policy (`config.worker.oci.gcpolicy`) keeps at most 75% of it used (about 70% in practice: buildkitd counts percentages in GiB and writes them back in GB, see the README). Immutable once installed: resize the PVCs, see the README.",
               "type": "string"
             },
             "storageClassName": {
@@ -1112,7 +1112,7 @@
     },
     "readinessProbe": {
       "additionalProperties": true,
-      "description": "Readiness probe timings (`buildctl debug workers`).",
+      "description": "Readiness probe timings (`buildctl debug workers`). Lenient: a busy daemon answers slowly, and a pod out of the headless Service sends its hashed projects to a cold replica.",
       "properties": {
         "failureThreshold": {
           "type": "integer"

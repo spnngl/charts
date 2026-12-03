@@ -90,19 +90,48 @@ snapshots, setuid binaries in builds): no NFS.
 
 `volumeClaimTemplate` fields are immutable on a StatefulSet. To grow the
 volumes, patch each PVC (StorageClass with `allowVolumeExpansion`), then
-delete the StatefulSet with `--cascade=orphan` and upgrade with the new size.
+delete the StatefulSet with `--cascade=orphan`, upgrade with the new size,
+then restart the pods: buildkitd reads the volume size once, at startup, to
+size the GC percentages.
 
 ### Garbage collection
 
-buildkitd GC is on by default and sizes itself from the filesystem holding
-`/var/lib/buildkit`: keep 10% reserved (at most 10 GB), at most 80% used
-(capped at **100 GB**), 20% free. On a PVC that is the volume: above
-125 GB, set `config.worker.oci.maxUsedSpace` (for example `400GB`) or the
-rest of the volume stays unused. On an `emptyDir` it is the **node disk**: with
-`persistence.emptyDir.sizeLimit`, the kubelet evicts the pod at the limit
-before GC would ever run. The chart therefore requires
-`config.worker.oci.maxUsedSpace` with a size limit; keep it about 20% below
-the limit (GC runs between builds, a running build can overshoot):
+buildkitd's default GC policy fits a laptop, not a build server: it caps the
+cache at **100 GB** whatever the volume size, and drops every cache mount
+(`RUN --mount=type=cache`) unused for 48h. The chart replaces it
+(`config.worker.oci.gcpolicy`):
+
+| Rule | Deletes |
+|---|---|
+| `source.local`, `source.git.checkout`, `keepDuration: 48h` | build contexts and git checkouts unused for 48h: cheap to fetch again |
+| `regular`, `source.local`, `source.git.checkout`, `maxUsedSpace: 75%`, `minFreeSpace: 15%` | layers, contexts and checkouts, least recently used first, until usage and free space are back within bounds |
+| same sizes, no filter | then cache mounts (`RUN --mount=type=cache`), which no remote cache can restore |
+| same sizes, `all: true` | then internal and frontend records |
+
+Layers go first: a remote cache brings them back, nothing brings back a cache
+mount. The flip side: cache mounts that alone outgrow 75% evict every layer
+before one of them goes.
+
+How a rule reads: it deletes the records its `filters` match that are unused
+for `keepDuration`, either all of them (no size field) or only while the
+**whole** cache is over `maxUsedSpace` or the disk under `minFreeSpace`. The
+size fields measure the whole cache, not what the filters match: they are no
+per-type quota. Percentages are of the filesystem holding
+`/var/lib/buildkit`, read once at startup, and come out about 7% low:
+buildkitd counts the share in GiB and writes it back in GB (`75%` of
+100 GB keeps 70 GB, `15%` frees 14 GB).
+
+A `gcpolicy` list replaces the chart's wholesale. buildkitd ignores
+`config.worker.oci.maxUsedSpace`, `reservedSpace` and `minFreeSpace` while a
+`gcpolicy` is set, so the chart rejects them; set `gcpolicy: null` to go back
+to upstream's policy, which they size.
+
+On an `emptyDir` the filesystem is the **node disk**: percentages would size
+the cache from it, and with `persistence.emptyDir.sizeLimit` the kubelet
+evicts the pod at the limit before GC would ever run. The chart therefore
+requires absolute sizes there, and a `maxUsedSpace` with a size limit; keep it
+about 20% below the limit (GC runs between builds, a running build can
+overshoot):
 
 ```yaml
 persistence:
@@ -112,8 +141,29 @@ persistence:
 config:
   worker:
     oci:
-      maxUsedSpace: 48GB
+      gcpolicy:
+        - filters: [type==source.local, type==source.git.checkout]
+          keepDuration: 48h
+        - maxUsedSpace: 48GB
+        - all: true
+          maxUsedSpace: 48GB
 ```
+
+`buildctl du --verbose` (or `/debug/gc` on the debug port) shows what the
+cache holds, by type and last use.
+
+### Snapshotter
+
+The chart pins `config.worker.oci.snapshotter: overlayfs`. Upstream's `auto`
+tries `fuse-overlayfs` next (not in the image), then falls back to `native`,
+a full copy of every layer (slow, and many times the disk), whenever
+overlayfs cannot be mounted in the user namespace, with one info log line as
+the only sign. Pinned, the failure shows instead:
+
+- a backing filesystem without `d_type` (xfs with `ftype=0`): buildkitd
+  exits at startup (`does not support d_type`), the pod crash-loops;
+- a kernel that cannot mount overlayfs in a user namespace (before 5.11,
+  without a distribution backport): builds fail at their first step.
 
 ### Replicas and consistent hashing
 
@@ -121,7 +171,29 @@ Each replica keeps its own cache, so more replicas mean colder caches. The
 ClusterIP Service spreads builds randomly. With the StatefulSet, clients can
 pin a project to one pod through the headless Service
 (`<fullname>-<n>.<fullname>-headless.<namespace>.svc`), for example by
-hashing the repository name, to keep its cache warm.
+hashing the repository name, to keep its cache warm. That matters most for
+cache mounts, which no remote cache carries. A pod that is not Ready leaves
+the headless Service (its name stops resolving), so the client can move on
+to the next one. Rendezvous hashing ranks the pods per project, so changing
+`replicaCount` from N to N+1 moves only 1/(N+1) of the projects, and the
+projects of a pod that is down spread over the others:
+
+```sh
+N=3  # replicaCount
+BUILDKIT_HOST=$(
+  for i in $(seq 0 $((N - 1))); do
+    echo "$(printf '%s/%s' "$CI_PROJECT_PATH" "$i" | sha256sum | cut -c1-16) $i"
+  done | sort -r | while read -r _ i; do
+    addr="tcp://buildkit-$i.buildkit-headless.buildkit.svc:1234"
+    if buildctl --addr "$addr" --tlscacert ca.crt --tlscert client.crt --tlskey client.key \
+      debug workers >/dev/null 2>&1; then echo "$addr"; break; fi
+  done
+)
+export BUILDKIT_HOST="${BUILDKIT_HOST:?no buildkitd pod is reachable}"
+```
+
+Use a cryptographic hash: `cksum` (a CRC) is linear, its ranking of the pods
+is skewed. A remote cache bridges the cold start of moved projects.
 
 ### Remote cache
 
@@ -150,6 +222,24 @@ buildctl ... build ... \
 # GitHub Actions cache: the client passes the token.
 docker buildx build --builder k8s --cache-to type=gha,mode=max --cache-from type=gha .
 ```
+
+What the remote caches do not do for you:
+
+- An export replaces the manifest under its `name` (or `ref`) wholesale: the
+  last build wins, nothing merges. Name it per project and branch
+  (`name=<project>/<branch>`), never the default `buildkit`.
+- An import reads one manifest: for a fallback, repeat `--import-cache`
+  (branch, then default branch), not `name=a;b` (only exports write several
+  names).
+- Layers are stored by digest and shared across names, so concurrent exports
+  are safe; there is no lock to wait on.
+- Nothing is ever deleted. S3: expire `manifests/` with a lifecycle rule, and
+  `blobs/` later by more than `touch_refresh` (24h: an export refreshes the
+  blobs it reuses that are older), so no live manifest points at an expired
+  blob. Leave the bucket unversioned, or expire noncurrent versions: every
+  refresh is a copy.
+- `ignore-error=true` keeps a failing export from failing the build.
+- Cache mounts are never exported: only the local cache keeps them.
 
 Daemon-side credentials, never in `--export-cache` attributes (they would
 land in CI logs and build history):

@@ -217,7 +217,7 @@ persistence:
     # -- Access modes.
     accessModes:
       - ReadWriteOnce
-    # -- Requested size. buildkitd GC keeps at most 80% of it used, capped at 100 GB (upstream default): above 125Gi, set `config.worker.oci.maxUsedSpace`. Immutable once installed: resize the PVCs, see the README.
+    # -- Requested size. The chart's GC policy (`config.worker.oci.gcpolicy`) keeps at most 75% of it used (about 70% in practice: buildkitd counts percentages in GiB and writes them back in GB, see the README). Immutable once installed: resize the PVCs, see the README.
     size: 50Gi
     # @schema
     # type: object
@@ -239,7 +239,7 @@ persistence:
     # -- Sub-path inside the claim.
     subPath: ""
   emptyDir:
-    # -- Size limit (`type: emptyDir`). Empty: none, GC sizes from the node disk. Requires `config.worker.oci.maxUsedSpace` below it: the kubelet evicts the pod past the limit, before GC would run.
+    # -- Size limit (`type: emptyDir`). Empty: none. Requires a `maxUsedSpace` below it in `config.worker.oci.gcpolicy`: the kubelet evicts the pod past the limit, before GC would run.
     sizeLimit: ""
 
 # @schema
@@ -253,12 +253,36 @@ goMemLimitPercent: 50
 # @schema
 # type: object
 # additionalProperties: true
+# properties: {}
 # propertyNames:
 #   not:
 #     enum: [root, grpc, log, debug, trace]
 # @schema
-# -- Free-form `buildkitd.toml` (`worker.oci`, `registry`, `gc`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Empty: upstream defaults (GC on, 50 history entries). Sizes can be strings (`maxUsedSpace: 400GB`).
-config: {}
+# -- Free-form `buildkitd.toml` (`worker.oci`, `registry`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Maps merge with the defaults below, lists (`gcpolicy`) replace them, `null` drops one. Sizes can be strings (`400GB`, `75%`).
+config:
+  worker:
+    oci:
+      # -- `overlayfs`, pinned: `auto` silently falls back to `native` (a full copy of every layer; the image has no `fuse-overlayfs`) when overlayfs cannot be mounted in the user namespace. Pinned, a node without `d_type` crash-loops the pod, a kernel without overlayfs in user namespaces fails the builds.
+      snapshotter: overlayfs
+      # -- Build steps (exec, file, source) running at once on the pod, all builds together: the others queue. They share the pod's memory limit.
+      max-parallelism: 10
+      # -- GC rules, in order (see the README). Replace upstream's, which cap the cache at 100 GB and drop cache mounts unused for 48h. Percentages are of the filesystem holding `/var/lib/buildkit`, read at startup and about 7% low (GiB counted as GB): `emptyDir` needs absolute sizes. While set, `config.worker.oci.{maxUsedSpace,reservedSpace,minFreeSpace}` are ignored (rejected).
+      gcpolicy:
+        - filters:
+            - type==source.local
+            - type==source.git.checkout
+          keepDuration: 48h
+        - filters:
+            - type==regular
+            - type==source.local
+            - type==source.git.checkout
+          maxUsedSpace: "75%"
+          minFreeSpace: "15%"
+        - maxUsedSpace: "75%"
+          minFreeSpace: "15%"
+        - all: true
+          maxUsedSpace: "75%"
+          minFreeSpace: "15%"
 
 debug:
   # @schema
@@ -435,11 +459,11 @@ startupProbe:
 #   not:
 #     enum: [exec, grpc, httpGet, tcpSocket]
 # @schema
-# -- Readiness probe timings (`buildctl debug workers`).
+# -- Readiness probe timings (`buildctl debug workers`). Lenient: a busy daemon answers slowly, and a pod out of the headless Service sends its hashed projects to a cold replica.
 readinessProbe:
-  failureThreshold: 3
+  failureThreshold: 6
   periodSeconds: 10
-  timeoutSeconds: 5
+  timeoutSeconds: 10
 # @schema
 # type: object
 # additionalProperties: true
@@ -672,7 +696,7 @@ metrics:
     # exclusiveMinimum: 0
     # maximum: 1
     # @schema
-    # -- `BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. GC keeps 20% free by default: below this, it is not keeping up.
+    # -- `BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. The chart's GC policy keeps 15% free: below this, it is not keeping up.
     cacheVolumeFreeRatio: 0.1
   dashboard:
     # -- Create a ConfigMap holding a Grafana dashboard, picked up by the Grafana sidecar through `labels`. Its uid is fixed (`buildkit`) and it selects namespace, job and pod: enable it in one release per Grafana.

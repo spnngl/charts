@@ -5,6 +5,7 @@ values:
       maxAge: 172800
     worker:
       oci:
+        gcpolicy: null
         maxUsedSpace: 400000000000
   extraArgs:
   - --allow-insecure-entitlement=network.host

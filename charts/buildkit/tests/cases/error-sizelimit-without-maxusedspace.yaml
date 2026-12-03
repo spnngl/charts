@@ -3,5 +3,10 @@ values:
     type: emptyDir
     emptyDir:
       sizeLimit: 10Gi
+  config:
+    worker:
+      oci:
+        gcpolicy:
+        - keepDuration: 48h
 expect:
-  error: requires config.worker.oci.maxUsedSpace
+  error: requires a maxUsedSpace below it
