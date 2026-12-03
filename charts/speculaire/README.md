@@ -239,7 +239,7 @@ version ahead. Requires Kubernetes 1.33 or later, containerd or CRI-O with NRI.
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | spnngl |  | <https://github.com/spnngl> |
 
