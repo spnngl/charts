@@ -3,7 +3,7 @@ apiVersion: v2
 name: node-local-dns
 description: NodeLocal DNSCache (node-cache) DaemonSet in iptables, link-local or Cilium Local Redirect Policy mode, with a Corefile that resolves the cluster domain out of the box
 type: application
-version: 0.1.0
+version: 0.2.0
 # renovate: datasource=docker depName=registry.k8s.io/dns/k8s-dns-node-cache
 appVersion: "1.27.1"
 kubeVersion: ">=1.34.0-0"

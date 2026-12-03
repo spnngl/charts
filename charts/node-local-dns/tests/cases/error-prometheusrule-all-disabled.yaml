@@ -5,6 +5,6 @@ values:
       enabled: true
     prometheusRule:
       enabled: true
-      disabled: [NodeLocalDNSNotReady, NodeLocalDNSSetupErrors, NodeLocalDNSServfail]
+      disabled: [NodeLocalDNSNotReady, NodeLocalDNSSetupErrors, NodeLocalDNSServfail, NodeLocalDNSUpstreamUnhealthy]
 expect:
   error: "at '/metrics/prometheusRule/disabled'"

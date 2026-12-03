@@ -147,7 +147,7 @@
           "type": "object"
         },
         "extraPlugins": {
-          "description": "Lines added to every block the chart renders (for example `log`, `debug`).",
+          "description": "Lines added to every block the chart renders (for example `log`, `debug`). A plugin with options needs a multi-line item: see the README for logs, traces and profiles.",
           "items": {
             "minLength": 1,
             "type": "string"
@@ -444,21 +444,22 @@
           "additionalProperties": false,
           "properties": {
             "disabled": {
-              "description": "Alerts to leave out (at most two: disable `prometheusRule` instead). `NodeLocalDNSNotReady` reads kube-state-metrics: without it, it never fires.",
+              "description": "Alerts to leave out (at most three: disable `prometheusRule` instead). `NodeLocalDNSNotReady` reads kube-state-metrics: without it, it never fires.",
               "items": {
                 "enum": [
                   "NodeLocalDNSNotReady",
                   "NodeLocalDNSSetupErrors",
-                  "NodeLocalDNSServfail"
+                  "NodeLocalDNSServfail",
+                  "NodeLocalDNSUpstreamUnhealthy"
                 ],
                 "type": "string"
               },
-              "maxItems": 2,
+              "maxItems": 3,
               "type": "array",
               "uniqueItems": true
             },
             "enabled": {
-              "description": "Create a Prometheus Operator PrometheusRule (alerts `NodeLocalDNSNotReady`, `NodeLocalDNSSetupErrors`, `NodeLocalDNSServfail`). Needs `podMonitor`: the rules select the `job` label it sets.",
+              "description": "Create a Prometheus Operator PrometheusRule (alerts `NodeLocalDNSNotReady`, `NodeLocalDNSSetupErrors`, `NodeLocalDNSServfail`, `NodeLocalDNSUpstreamUnhealthy`). Needs `podMonitor`: the rules select the `job` label it sets.",
               "type": "boolean"
             },
             "labels": {
