@@ -1,0 +1,11 @@
+{{- include "buildkit.validate" . }}
+apiVersion: v1
+data:
+  buildkitd.toml: |
+    {{- include "buildkit.config" . | nindent 4 }}
+kind: ConfigMap
+metadata:
+  labels:
+    {{- include "buildkit.labels" . | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}
+  namespace: {{ .Release.Namespace }}

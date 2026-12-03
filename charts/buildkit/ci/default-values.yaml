@@ -1,0 +1,5 @@
+# ct install: rootless BuildKit needs a namespace that allows Pod Security
+# `privileged` and a TLS Secret, which ct does not create: no pod may start.
+# The StatefulSet, Services, ConfigMap and NetworkPolicy are still created and
+# validated by the API server.
+replicaCount: 0

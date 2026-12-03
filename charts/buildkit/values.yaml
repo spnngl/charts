@@ -1,0 +1,792 @@
+# yaml-language-server: $schema=values.schema.json
+# @schema.root
+# title: buildkit values
+# allOf:
+#   # insecure: plain TCP, no certificate is mounted
+#   - if:
+#       required: [tls]
+#       properties:
+#         tls:
+#           required: [mode]
+#           properties:
+#             mode:
+#               const: insecure
+#     then:
+#       properties:
+#         tls:
+#           properties:
+#             existingSecret:
+#               maxLength: 0
+#   # existingClaim: one state directory, one buildkitd (bolt databases lock it)
+#   - if:
+#       required: [persistence]
+#       properties:
+#         persistence:
+#           required: [type]
+#           properties:
+#             type:
+#               const: existingClaim
+#     then:
+#       properties:
+#         replicaCount:
+#           maximum: 1
+#         persistence:
+#           properties:
+#             existingClaim:
+#               properties:
+#                 name:
+#                   minLength: 1
+#   # a ServiceMonitor and a PodMonitor would scrape every replica twice
+#   - not:
+#       required: [metrics]
+#       properties:
+#         metrics:
+#           required: [serviceMonitor, podMonitor]
+#           properties:
+#             serviceMonitor:
+#               required: [enabled]
+#               properties:
+#                 enabled:
+#                   const: true
+#             podMonitor:
+#               required: [enabled]
+#               properties:
+#                 enabled:
+#                   const: true
+#   # the alert rules select the `job` label set by the ServiceMonitor or PodMonitor
+#   - if:
+#       required: [metrics]
+#       properties:
+#         metrics:
+#           required: [prometheusRule]
+#           properties:
+#             prometheusRule:
+#               required: [enabled]
+#               properties:
+#                 enabled:
+#                   const: true
+#     then:
+#       properties:
+#         metrics:
+#           anyOf:
+#             - required: [serviceMonitor]
+#               properties:
+#                 serviceMonitor:
+#                   required: [enabled]
+#                   properties:
+#                     enabled:
+#                       const: true
+#             - required: [podMonitor]
+#               properties:
+#                 podMonitor:
+#                   required: [enabled]
+#                   properties:
+#                     enabled:
+#                       const: true
+#   # an OTLP signal needs a collector to send to
+#   - if:
+#       required: [opentelemetry]
+#       properties:
+#         opentelemetry:
+#           anyOf:
+#             - required: [traces]
+#               properties:
+#                 traces:
+#                   required: [enabled]
+#                   properties:
+#                     enabled:
+#                       const: true
+#             - required: [metrics]
+#               properties:
+#                 metrics:
+#                   required: [enabled]
+#                   properties:
+#                     enabled:
+#                       const: true
+#     then:
+#       properties:
+#         opentelemetry:
+#           properties:
+#             exporter:
+#               properties:
+#                 endpoint:
+#                   minLength: 1
+#   # an unmasked /proc is only allowed in a user namespace
+#   - if:
+#       required: [securityContext]
+#       properties:
+#         securityContext:
+#           required: [procMount]
+#           properties:
+#             procMount:
+#               const: Unmasked
+#     then:
+#       required: [hostUsers]
+#       properties:
+#         hostUsers:
+#           const: false
+# @schema.root
+# -- Override the chart name used in resource names and labels.
+nameOverride: ""
+# -- Override the full resource name (default `<release>-<chart>`).
+fullnameOverride: ""
+
+image:
+  # -- Image repository. The chart relies on its contract (rootless, uid 65532, paths): see the README before swapping it.
+  repository: ghcr.io/spnngl/images/buildkit
+  # -- Image tag. Empty: `appVersion` pinned by the digest recorded in `Chart.yaml`. When set, the chart digest is not applied; add `image.digest` to pin it.
+  tag: ""
+  # @schema
+  # type: string
+  # pattern: "^(sha256:[a-f0-9]{64})?$"
+  # @schema
+  # -- Image digest, only valid together with `image.tag`.
+  digest: ""
+  # @schema
+  # type: string
+  # enum: [Always, IfNotPresent, Never]
+  # @schema
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+# @schema
+# type: array
+# items:
+#   type: object
+#   required: [name]
+#   properties:
+#     name:
+#       type: string
+# @schema
+# -- Image pull secrets (list of `{name: <secret>}`).
+imagePullSecrets: []
+
+log:
+  # @schema
+  # type: string
+  # enum: [text, json]
+  # @schema
+  # -- buildkitd log format (`--log-format`).
+  format: json
+  # @schema
+  # type: string
+  # enum: [trace, debug, info, warn, error]
+  # @schema
+  # -- buildkitd log level (`--log-level`).
+  level: info
+
+tls:
+  # @schema
+  # type: string
+  # enum: [mtls, insecure]
+  # @schema
+  # -- `mtls`: clients present a certificate signed by the Secret's `ca.crt`. `insecure`: plain TCP, anyone who reaches the port runs builds on the node.
+  mode: mtls
+  # -- `mtls` only: Secret with the cert-manager keys `ca.crt`, `tls.crt`, `tls.key`. Empty: `<fullname>`. The chart never creates it; buildkitd reads it at startup only.
+  existingSecret: ""
+
+service:
+  # @schema
+  # type: string
+  # enum: [ClusterIP, NodePort, LoadBalancer]
+  # @schema
+  # -- gRPC Service type (random balancing over replicas).
+  type: ClusterIP
+  # @schema
+  # type: integer
+  # minimum: 1
+  # maximum: 65535
+  # @schema
+  # -- gRPC port (container and Service).
+  port: 1234
+
+persistence:
+  # @schema
+  # type: string
+  # enum: [volumeClaimTemplate, emptyDir, existingClaim]
+  # @schema
+  # -- Where the local cache (`/var/lib/buildkit`) lives; picks the workload. `volumeClaimTemplate`: StatefulSet, one PVC per pod, kept on uninstall. `emptyDir`: Deployment, cache lost with the pod (pair it with a remote cache). `existingClaim`: Deployment with `Recreate`, one replica at most.
+  type: volumeClaimTemplate
+  volumeClaimTemplate:
+    # -- StorageClass (empty: cluster default). Block storage, mounted without `nosuid`/`nodev`.
+    storageClassName: ""
+    # @schema
+    # type: array
+    # items:
+    #   type: string
+    # @schema
+    # -- Access modes.
+    accessModes:
+      - ReadWriteOnce
+    # -- Requested size. buildkitd GC keeps at most 80% of it used, capped at 100 GB (upstream default): above 125Gi, set `config.worker.oci.maxUsedSpace`. Immutable once installed: resize the PVCs, see the README.
+    size: 50Gi
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- PVC annotations.
+    annotations: {}
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- PVC labels.
+    labels: {}
+  existingClaim:
+    # -- Name of an existing PVC (`type: existingClaim`).
+    name: ""
+    # -- Sub-path inside the claim.
+    subPath: ""
+  emptyDir:
+    # -- Size limit (`type: emptyDir`). Empty: none, GC sizes from the node disk. Requires `config.worker.oci.maxUsedSpace` below it: the kubelet evicts the pod past the limit, before GC would run.
+    sizeLimit: ""
+
+# @schema
+# type: integer
+# minimum: 1
+# maximum: 100
+# @schema
+# -- `GOMEMLIMIT` as a percentage of `resources.limits.memory`. Low on purpose: build steps run in the same cgroup and share the limit.
+goMemLimitPercent: 50
+
+# @schema
+# type: object
+# additionalProperties: true
+# propertyNames:
+#   not:
+#     enum: [root, grpc, log, debug, trace]
+# @schema
+# -- Free-form `buildkitd.toml` (`worker.oci`, `registry`, `gc`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Empty: upstream defaults (GC on, 50 history entries). Sizes can be strings (`maxUsedSpace: 400GB`).
+config: {}
+
+debug:
+  # @schema
+  # type: integer
+  # minimum: 1
+  # maximum: 65535
+  # @schema
+  # -- Debug listener (`--debugaddr`): `/metrics`, `/debug/pprof/*`, flight recorder (`/debug/flight/trace`), `/debug/gc`, cache and compaction admin endpoints. No authentication: `networkPolicy.debug.from` restricts it.
+  port: 6060
+
+# @schema
+# type: integer
+# minimum: 0
+# @schema
+# -- Number of buildkitd pods. Each keeps its own local cache: more replicas mean colder caches unless clients hash on pods or share a remote cache.
+replicaCount: 1
+# @schema
+# type: integer
+# minimum: 0
+# @schema
+# -- Grace period: on SIGTERM buildkitd stops accepting builds and waits for running ones.
+terminationGracePeriodSeconds: 600
+# -- Old ReplicaSets / controller revisions to keep.
+revisionHistoryLimit: 3
+# @schema
+# type: integer
+# minimum: 0
+# @schema
+# -- Seconds a new pod must be Ready before the rollout moves on to the next one.
+minReadySeconds: 10
+
+serviceAccount:
+  # -- Create the ServiceAccount.
+  create: true
+  # -- ServiceAccount name. Empty: `<fullname>` (or `default` when `create` is false).
+  name: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- ServiceAccount annotations (IRSA `eks.amazonaws.com/role-arn`, Azure `azure.workload.identity/client-id`, ...: remote cache credentials).
+  annotations: {}
+# @schema
+# type: object
+# additionalProperties:
+#   type: string
+# @schema
+# -- Pod annotations (for example `reloader.stakater.com/auto: "true"` to restart on certificate renewal).
+podAnnotations: {}
+# @schema
+# type: object
+# additionalProperties:
+#   type: string
+# @schema
+# -- Extra pod labels (for example `azure.workload.identity/use: "true"`).
+podLabels: {}
+# @schema
+# type: object
+# additionalProperties: true
+# @schema
+# -- Pod security context. seccomp and AppArmor `Unconfined`: rootless BuildKit creates user and mount namespaces, which the runtime defaults block. The namespace needs PSS `privileged`.
+podSecurityContext:
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  appArmorProfile:
+    type: Unconfined
+  fsGroup: 65532
+  fsGroupChangePolicy: OnRootMismatch
+  runAsGroup: 65532
+  runAsNonRoot: true
+  runAsUser: 65532
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  seccompProfile:
+    type: Unconfined
+# @schema
+# type: boolean
+# @schema
+# -- Run the pod in a user namespace (`false`: uid 65532 and the build users map to unprivileged host uids). Needs node support (containerd 2.0+ or CRI-O, runc 1.2+, kernel 6.3+, idmap mounts on the volume filesystems) and kubelet `userNamespaces.idsPerPod` of at least 196608: the image maps build users to ids 100000-165535, past the default 65536 (`newuidmap: write to uid_map failed`). With `false`, `securityContext.procMount: Unmasked` gives each build step its own PID namespace.
+hostUsers: true
+# @schema
+# type: object
+# additionalProperties: true
+# @schema
+# -- Container security context. `allowPrivilegeEscalation: true`: the setuid `newuidmap`/`newgidmap` write the user namespace id maps. `procMount: Unmasked` (needs `hostUsers: false`) turns the process sandbox on: each build step gets its own PID namespace.
+securityContext:
+  allowPrivilegeEscalation: true
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  appArmorProfile:
+    type: Unconfined
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  # Minimal set, measured on kind: SETUID and SETGID let newuidmap and
+  # newgidmap (setuid root) write the id maps.
+  capabilities:
+    add:
+      - SETGID
+      - SETUID
+    drop:
+      - ALL
+  privileged: false
+  readOnlyRootFilesystem: true
+  runAsGroup: 65532
+  runAsNonRoot: true
+  runAsUser: 65532
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  seccompProfile:
+    type: Unconfined
+# @schema
+# type: object
+# additionalProperties: true
+# @schema
+# -- Resources, shared by buildkitd and every build step it runs (same cgroup). A floor, not a sizing: measure your builds, then tune. No CPU limit on purpose. `GOMEMLIMIT` follows the memory limit (`goMemLimitPercent`).
+resources:
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  limits:
+    memory: 4Gi
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  requests:
+    cpu: 250m
+    memory: 512Mi
+# @schema
+# type: object
+# additionalProperties: true
+# @schema
+# -- DNS config, also used by build steps (they share the pod network).
+dnsConfig:
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  #   additionalProperties: true
+  # @schema
+  # -- DNS options (fewer search-list lookups for registry FQDNs).
+  options:
+    - name: ndots
+      value: "2"
+
+# @schema
+# type: object
+# additionalProperties: true
+# propertyNames:
+#   not:
+#     enum: [exec, grpc, httpGet, tcpSocket]
+# @schema
+# -- Startup probe timings. The check is chart-owned: `buildctl debug workers` on the local socket (kubelet gRPC probes cannot speak TLS).
+startupProbe:
+  failureThreshold: 60
+  periodSeconds: 2
+  timeoutSeconds: 5
+# @schema
+# type: object
+# additionalProperties: true
+# propertyNames:
+#   not:
+#     enum: [exec, grpc, httpGet, tcpSocket]
+# @schema
+# -- Readiness probe timings (`buildctl debug workers`).
+readinessProbe:
+  failureThreshold: 3
+  periodSeconds: 10
+  timeoutSeconds: 5
+# @schema
+# type: object
+# additionalProperties: true
+# propertyNames:
+#   not:
+#     enum: [exec, grpc, httpGet, tcpSocket]
+# @schema
+# -- Liveness probe timings (`buildctl debug workers`). Lenient: a daemon busy with heavy builds answers slowly, and a restart kills every running build.
+livenessProbe:
+  failureThreshold: 6
+  periodSeconds: 30
+  timeoutSeconds: 10
+
+# @schema
+# type: object
+# additionalProperties:
+#   type: string
+# @schema
+# -- Node selector.
+nodeSelector:
+  kubernetes.io/os: linux
+# @schema
+# type: array
+# items:
+#   type: object
+# @schema
+# -- Tolerations.
+tolerations: []
+# @schema
+# type: object
+# additionalProperties: true
+# @schema
+# -- Affinity. Empty: preferred podAntiAffinity on hostname. A non-empty value replaces that default wholesale.
+affinity: {}
+# @schema
+# type: array
+# items:
+#   type: object
+# @schema
+# -- Topology spread constraints. Empty: spread over `topology.kubernetes.io/zone` (`ScheduleAnyway`). A non-empty value replaces that default.
+topologySpreadConstraints: []
+# -- Priority class name.
+priorityClassName: ""
+# @schema
+# type: array
+# items:
+#   type: object
+# @schema
+# -- Extra volumes (registry CA files, an AWS shared credentials file for the S3 cache, ...).
+extraVolumes: []
+# @schema
+# type: array
+# items:
+#   type: object
+# @schema
+# -- Extra volume mounts for the buildkitd container.
+extraVolumeMounts: []
+# @schema
+# type: array
+# items:
+#   type: object
+#   required: [name]
+#   properties:
+#     name:
+#       type: string
+#       minLength: 1
+#       not:
+#         enum: [GOMEMLIMIT, K8S_NAMESPACE, K8S_NODE_NAME, K8S_POD_NAME, OTEL_SERVICE_NAME, OTEL_RESOURCE_ATTRIBUTES, OTEL_IGNORE_ERROR, OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_EXPORTER_OTLP_PROTOCOL, OTEL_EXPORTER_OTLP_INSECURE, OTEL_EXPORTER_OTLP_HEADERS, OTEL_TRACES_EXPORTER, OTEL_METRICS_EXPORTER, OTEL_METRIC_EXPORT_INTERVAL]
+# @schema
+# -- Extra environment variables (`EnvVar` list), rendered after the chart's: `AWS_SHARED_CREDENTIALS_FILE`, Azure `AZURE_CLIENT_SECRET`, other `OTEL_*` (sampler, timeouts, compression). Env names the chart sets are rejected.
+extraEnv: []
+# @schema
+# type: array
+# items:
+#   type: string
+#   minLength: 1
+#   not:
+#     pattern: "^--(addr|config|debugaddr|log-format|log-level|oci-worker-no-process-sandbox|root|tlscacert|tlscert|tlskey)(=|$)"
+# @schema
+# -- Extra buildkitd flags, appended after the chart's (for example `--allow-insecure-entitlement=network.host`). Flags the chart sets are rejected.
+extraArgs: []
+
+podDisruptionBudget:
+  # -- Create a PodDisruptionBudget (`unhealthyPodEvictionPolicy: AlwaysAllow`). An eviction kills the builds running on the pod.
+  enabled: false
+  # @schema
+  # type: [integer, string]
+  # @schema
+  # -- Pods that may be evicted at once.
+  maxUnavailable: 1
+
+verticalPodAutoscaler:
+  # -- Create a VerticalPodAutoscaler (needs the VPA CRDs, see the `vertical-pod-autoscaler-crds` chart). It scales requests only: `GOMEMLIMIT` is computed from `resources.limits.memory`, which must stay as set (keep `maxAllowed.memory` below it).
+  enabled: false
+  # @schema
+  # type: string
+  # enum: ["Off", Initial, Recreate, InPlaceOrRecreate]
+  # @schema
+  # -- VPA update mode. Any mode but `Off` restarts pods, killing their builds.
+  updateMode: "Off"
+  # @schema
+  # type: array
+  # items:
+  #   type: string
+  #   enum: [cpu, memory]
+  # @schema
+  # -- Resources VPA controls.
+  controlledResources:
+    - cpu
+    - memory
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  # -- Lower bound of recommendations (for example `{cpu: 250m, memory: 512Mi}`).
+  minAllowed: {}
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # @schema
+  # -- Upper bound of recommendations.
+  maxAllowed: {}
+
+metrics:
+  service:
+    # -- Render the metrics Service on the debug port (also rendered when `serviceMonitor.enabled`).
+    enabled: false
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Service annotations.
+    annotations: {}
+  serviceMonitor:
+    # -- Create a Prometheus Operator ServiceMonitor. Exclusive with `podMonitor`. Allow your Prometheus in `networkPolicy.debug.from`.
+    enabled: false
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Extra labels (for example `release: kube-prometheus-stack`).
+    labels: {}
+    # -- Scrape interval (empty: Prometheus default).
+    interval: 30s
+    # -- Scrape timeout (empty: Prometheus default).
+    scrapeTimeout: ""
+    # -- Scrape native histograms (`buildkit_build_duration_seconds` exists only as one) and ask for the protobuf format first. Prometheus 2.x also needs `--enable-feature=native-histograms`. With `false`, `BuildkitBuildDurationHigh` and the build duration panel stay empty.
+    scrapeNativeHistograms: true
+    # @schema
+    # type: array
+    # items:
+    #   type: object
+    # @schema
+    # -- Relabelings.
+    relabelings: []
+    # @schema
+    # type: array
+    # items:
+    #   type: object
+    # @schema
+    # -- Metric relabelings.
+    metricRelabelings: []
+  podMonitor:
+    # -- Create a Prometheus Operator PodMonitor (no Service needed). Exclusive with `serviceMonitor`. Allow your Prometheus in `networkPolicy.debug.from`.
+    enabled: false
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Extra labels.
+    labels: {}
+    # -- Scrape interval (empty: Prometheus default).
+    interval: 30s
+    # -- Scrape timeout (empty: Prometheus default).
+    scrapeTimeout: ""
+    # -- Scrape native histograms and ask for the protobuf format first (see `serviceMonitor.scrapeNativeHistograms`: with `false`, no build duration).
+    scrapeNativeHistograms: true
+    # @schema
+    # type: array
+    # items:
+    #   type: object
+    # @schema
+    # -- Relabelings.
+    relabelings: []
+    # @schema
+    # type: array
+    # items:
+    #   type: object
+    # @schema
+    # -- Metric relabelings.
+    metricRelabelings: []
+  prometheusRule:
+    # -- Create a Prometheus Operator PrometheusRule (alerts `BuildkitDown`, `BuildkitBuildFailureRateHigh`, `BuildkitBuildDurationHigh`, `BuildkitCacheVolumeFillingUp`, `BuildkitPodRestarting`). Needs `serviceMonitor` or `podMonitor`: the rules select the `job` label it sets.
+    enabled: false
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Extra labels (for example `release: kube-prometheus-stack`).
+    labels: {}
+    # @schema
+    # type: array
+    # uniqueItems: true
+    # maxItems: 4
+    # items:
+    #   type: string
+    #   enum: [BuildkitDown, BuildkitBuildFailureRateHigh, BuildkitBuildDurationHigh, BuildkitCacheVolumeFillingUp, BuildkitPodRestarting]
+    # @schema
+    # -- Alerts to leave out (at most four: disable `prometheusRule` instead). `BuildkitCacheVolumeFillingUp` reads kubelet volume stats (PVC types only), `BuildkitPodRestarting` reads kube-state-metrics: without them they never fire.
+    disabled: []
+    # @schema
+    # type: number
+    # exclusiveMinimum: 0
+    # maximum: 1
+    # @schema
+    # -- `BuildkitBuildFailureRateHigh` threshold: share of failed builds over 30m.
+    buildFailureRatio: 0.2
+    # @schema
+    # type: number
+    # exclusiveMinimum: 0
+    # @schema
+    # -- `BuildkitBuildDurationHigh` threshold: p95 duration of successful builds over 30m, in seconds.
+    buildDurationP95Seconds: 1800
+    # @schema
+    # type: number
+    # exclusiveMinimum: 0
+    # maximum: 1
+    # @schema
+    # -- `BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. GC keeps 20% free by default: below this, it is not keeping up.
+    cacheVolumeFreeRatio: 0.1
+  dashboard:
+    # -- Create a ConfigMap holding a Grafana dashboard, picked up by the Grafana sidecar through `labels`. Its uid is fixed (`buildkit`) and it selects namespace, job and pod: enable it in one release per Grafana.
+    enabled: false
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- ConfigMap labels the Grafana sidecar watches.
+    labels:
+      grafana_dashboard: "1"
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- ConfigMap annotations (for example `grafana_folder: CI`).
+    annotations: {}
+
+opentelemetry:
+  # -- `OTEL_SERVICE_NAME`. Empty: `<fullname>`.
+  serviceName: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  #   pattern: "^[^,=]*$"
+  # propertyNames:
+  #   pattern: "^[^,=]+$"
+  # @schema
+  # -- Extra resource attributes (no `,` or `=`: `OTEL_RESOURCE_ATTRIBUTES` syntax), added to `k8s.namespace.name`, `k8s.node.name` and `k8s.pod.name`.
+  resourceAttributes: {}
+  # -- `OTEL_IGNORE_ERROR`: a broken exporter setup is skipped instead of stopping buildkitd (failed exports still log).
+  ignoreErrors: true
+  exporter:
+    # @schema
+    # type: string
+    # pattern: "^(https?://.+)?$"
+    # @schema
+    # -- `OTEL_EXPORTER_OTLP_ENDPOINT` (with its `http://` or `https://` scheme), shared by traces and metrics (for example `http://otel-collector.monitoring:4317`).
+    endpoint: ""
+    # @schema
+    # type: string
+    # enum: [grpc, http/protobuf]
+    # @schema
+    # -- `OTEL_EXPORTER_OTLP_PROTOCOL`.
+    protocol: grpc
+    # -- `OTEL_EXPORTER_OTLP_INSECURE`: no TLS to the collector (gRPC only; for HTTP use an `http://` endpoint).
+    insecure: false
+    headersSecret:
+      # -- Secret holding `OTEL_EXPORTER_OTLP_HEADERS` (`key1=value1,key2=value2`, for example an auth token). Read from env: the OTEL SDK reads headers nowhere else.
+      name: ""
+      # -- Key in the Secret.
+      key: headers
+  traces:
+    # -- Export traces over OTLP (builds, solver steps, gRPC; build steps can add spans through the forwarded socket).
+    enabled: false
+  metrics:
+    # -- Export metrics over OTLP, in delta temporality (upstream choice: a Prometheus OTLP receiver needs the collector `deltatocumulative` processor). The Prometheus endpoint stays on.
+    enabled: false
+    # @schema
+    # type: integer
+    # minimum: 1
+    # @schema
+    # -- Export interval in seconds (`OTEL_METRIC_EXPORT_INTERVAL`).
+    intervalSeconds: 60
+
+profiling:
+  annotations:
+    # -- Add the Grafana Alloy / Pyroscope pod annotations `profiles.grafana.com/{cpu,memory,goroutine}.*` (pprof on the debug port). Block and mutex profiles stay off: buildkitd never samples them.
+    enabled: false
+
+networkPolicy:
+  # -- Create a NetworkPolicy (ingress: gRPC and debug ports). Build steps share the pod network: egress rules apply to them too.
+  enabled: true
+  grpc:
+    # @schema
+    # type: array
+    # items:
+    #   type: object
+    # @schema
+    # -- NetworkPolicyPeer list allowed to reach the gRPC port. Default: pods of the release namespace. Empty: any source.
+    from:
+      - podSelector: {}
+  debug:
+    # @schema
+    # type: array
+    # items:
+    #   type: object
+    # @schema
+    # -- NetworkPolicyPeer list allowed to reach the debug port (metrics, pprof, `/debug/gc`). Empty: none, so add your Prometheus and Alloy here. Build steps reach it on `127.0.0.1` whatever this says.
+    from: []
+  egress:
+    # -- Restrict egress to DNS and `to`. Builds pull images, sources and caches from anywhere: list every registry, git host and remote cache.
+    enabled: false
+    dns:
+      # @schema
+      # type: array
+      # items:
+      #   type: object
+      # @schema
+      # -- DNS peers (port 53 TCP/UDP). Override for NodeLocal DNSCache or non-standard labels.
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+    # @schema
+    # type: array
+    # items:
+    #   type: object
+    # @schema
+    # -- NetworkPolicyPeer list reachable on any port (registries, git hosts, remote caches, the OTLP collector). Empty: DNS only.
+    to: []

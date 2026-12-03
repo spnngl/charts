@@ -1,0 +1,38 @@
+{{- $fullname := include "buildkit.fullname" . -}}
+{{ $fullname }} runs {{ .Values.replicaCount }} rootless buildkitd pod(s) as a {{ include "buildkit.kind" . }} ({{ .Values.persistence.type }} cache).
+
+Rootless BuildKit creates user and mount namespaces: namespace {{ .Release.Namespace }} must allow
+Pod Security Standard `privileged`.
+
+  kubectl label namespace {{ .Release.Namespace }} pod-security.kubernetes.io/enforce=privileged
+{{- if eq .Values.tls.mode "mtls" }}
+
+The chart never creates the TLS Secret `{{ include "buildkit.tlsSecretName" . }}` (keys ca.crt, tls.crt, tls.key; a
+cert-manager Certificate works). Its server certificate must cover
+{{ $fullname }}.{{ .Release.Namespace }}.svc{{ if eq (include "buildkit.kind" .) "StatefulSet" }} and *.{{ $fullname }}-headless.{{ .Release.Namespace }}.svc{{ end }}. buildkitd reads it at
+startup only: restart the pods after a renewal. Build with a client certificate signed by the same CA:
+
+  buildctl --addr tcp://{{ $fullname }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }} \
+    --tlscacert ca.crt --tlscert client.crt --tlskey client.key \
+    build --frontend dockerfile.v0 --local context=. --local dockerfile=.
+{{- else }}
+
+WARNING: tls.mode is insecure. Anyone who reaches port {{ .Values.service.port }} runs builds on your nodes.
+
+  buildctl --addr tcp://{{ $fullname }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }} \
+    build --frontend dockerfile.v0 --local context=. --local dockerfile=.
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+
+The NetworkPolicy admits builds only from networkPolicy.grpc.from{{ if eq (toJson .Values.networkPolicy.grpc.from) (toJson (list (dict "podSelector" dict))) }} (default: pods of
+namespace {{ .Release.Namespace }}). CI runners in another namespace need an entry there{{ end }}.
+{{- end }}
+{{- if and .Values.networkPolicy.enabled (not .Values.networkPolicy.debug.from) (or .Values.metrics.serviceMonitor.enabled .Values.metrics.podMonitor.enabled .Values.profiling.annotations.enabled) }}
+
+WARNING: networkPolicy.debug.from is empty, so the NetworkPolicy blocks the debug port
+({{ .Values.debug.port }}): Prometheus and Alloy cannot scrape it. Add them to networkPolicy.debug.from.
+{{- end }}
+{{- if gt (int .Values.replicaCount) 0 }}
+
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+{{- end }}

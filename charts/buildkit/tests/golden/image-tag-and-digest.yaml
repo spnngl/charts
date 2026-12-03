@@ -1,0 +1,383 @@
+---
+# Source: buildkit/templates/configmap.yaml
+apiVersion: v1
+data:
+  buildkitd.toml: |
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+---
+# Source: buildkit/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  ingress:
+    - from:
+      - podSelector: {}
+      ports:
+      - port: 1234
+        protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: buildkit
+      app.kubernetes.io/name: buildkit
+  policyTypes:
+    - Ingress
+---
+# Source: buildkit/templates/service-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit-headless
+  namespace: buildkit
+spec:
+  clusterIP: None
+  ports:
+    - name: grpc
+      port: 1234
+      protocol: TCP
+      targetPort: grpc
+  selector:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/name: buildkit
+---
+# Source: buildkit/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  ports:
+    - name: grpc
+      port: 1234
+      protocol: TCP
+      targetPort: grpc
+  selector:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/name: buildkit
+  type: ClusterIP
+---
+# Source: buildkit/templates/serviceaccount.yaml
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+---
+# Source: buildkit/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    ignore-check.kube-linter.io/no-liveness-probe: "One-shot hook pod that exits within seconds."
+    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read."
+    ignore-check.kube-linter.io/no-readiness-probe: "One-shot hook pod that exits within seconds."
+    ignore-check.kube-linter.io/non-isolated-pod: "Short-lived test pod that only dials the gRPC Service."
+    ignore-check.kube-linter.io/restart-policy: "Never makes a failing helm test fail fast instead of retrying until the timeout."
+  labels:
+    app.kubernetes.io/component: test
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit-test
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit-test-connection
+  namespace: buildkit
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - command:
+        - nc
+        - -z
+        - -w
+        - "5"
+        - "buildkit"
+        - "1234"
+      image: "ghcr.io/spnngl/images/buildkit:0.36.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      imagePullPolicy: IfNotPresent
+      name: connection
+      resources:
+        limits:
+          memory: 32Mi
+        requests:
+          cpu: 10m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+  dnsConfig:
+    options:
+    - name: ndots
+      value: "2"
+  enableServiceLinks: false
+  nodeSelector:
+    kubernetes.io/os: linux
+  restartPolicy: Never
+  securityContext:
+    runAsGroup: 65532
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+---
+# Source: buildkit/templates/workload.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    ignore-check.kube-linter.io/minimum-three-replicas: "Each replica keeps its own build cache: more replicas mean colder caches, so the count is a user choice."
+    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read; a nodeAffinity would be replaced by a user affinity override."
+    ignore-check.kube-linter.io/privilege-escalation-container: "The setuid newuidmap and newgidmap write the id maps of the user namespace rootless BuildKit runs in."
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  minReadySeconds: 10
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: Parallel
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: buildkit
+      app.kubernetes.io/name: buildkit
+  serviceName: buildkit-headless
+  template:
+    metadata:
+      annotations:
+        checksum/config: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+      labels:
+        app.kubernetes.io/instance: buildkit
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: buildkit
+        app.kubernetes.io/version: 0.0.0
+        helm.sh/chart: buildkit-0.0.0
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: buildkit
+                  app.kubernetes.io/name: buildkit
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --addr
+            - unix:///run/user/65532/buildkit/buildkitd.sock
+            - --addr
+            - tcp://0.0.0.0:1234
+            - --tlscacert
+            - /etc/buildkit/tls/ca.crt
+            - --tlscert
+            - /etc/buildkit/tls/tls.crt
+            - --tlskey
+            - /etc/buildkit/tls/tls.key
+            - --config
+            - /etc/buildkit/config/buildkitd.toml
+            - --debugaddr
+            - 0.0.0.0:6060
+            - --log-format
+            - json
+            - --log-level
+            - info
+            - --oci-worker-no-process-sandbox
+          env:
+            - name: GOMEMLIMIT
+              value: 2147483648B
+          image: "ghcr.io/spnngl/images/buildkit:0.36.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            exec:
+              command:
+              - env
+              - OTEL_TRACES_EXPORTER=none
+              - OTEL_TRACES_SAMPLER=always_off
+              - OTEL_METRICS_EXPORTER=none
+              - buildctl
+              - --addr
+              - unix:///run/user/65532/buildkit/buildkitd.sock
+              - debug
+              - workers
+            failureThreshold: 6
+            periodSeconds: 30
+            timeoutSeconds: 10
+          name: buildkitd
+          ports:
+            - containerPort: 6060
+              name: debug
+              protocol: TCP
+            - containerPort: 1234
+              name: grpc
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+              - env
+              - OTEL_TRACES_EXPORTER=none
+              - OTEL_TRACES_SAMPLER=always_off
+              - OTEL_METRICS_EXPORTER=none
+              - buildctl
+              - --addr
+              - unix:///run/user/65532/buildkit/buildkitd.sock
+              - debug
+              - workers
+            failureThreshold: 3
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: 4Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: true
+            appArmorProfile:
+              type: Unconfined
+            capabilities:
+              add:
+              - SETGID
+              - SETUID
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: Unconfined
+          startupProbe:
+            exec:
+              command:
+              - env
+              - OTEL_TRACES_EXPORTER=none
+              - OTEL_TRACES_SAMPLER=always_off
+              - OTEL_METRICS_EXPORTER=none
+              - buildctl
+              - --addr
+              - unix:///run/user/65532/buildkit/buildkitd.sock
+              - debug
+              - workers
+            failureThreshold: 60
+            periodSeconds: 2
+            timeoutSeconds: 5
+          terminationMessagePolicy: FallbackToLogsOnError
+          volumeMounts:
+            - mountPath: /etc/buildkit/config
+              name: config
+              readOnly: true
+            - mountPath: /run/user/65532
+              name: run
+            - mountPath: /var/lib/buildkit
+              name: state
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /etc/buildkit/tls
+              name: tls
+              readOnly: true
+      dnsConfig:
+        options:
+        - name: ndots
+          value: "2"
+      enableServiceLinks: false
+      hostUsers: true
+      nodeSelector:
+        kubernetes.io/os: linux
+      restartPolicy: Always
+      securityContext:
+        appArmorProfile:
+          type: Unconfined
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: Unconfined
+      serviceAccountName: buildkit
+      terminationGracePeriodSeconds: 600
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: buildkit
+              app.kubernetes.io/name: buildkit
+          maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+      volumes:
+        - configMap:
+            name: buildkit
+          name: config
+        - emptyDir:
+            medium: Memory
+          name: run
+        - emptyDir: {}
+          name: tmp
+        - name: tls
+          secret:
+            defaultMode: 288 # 0440
+            secretName: buildkit
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+    - metadata:
+        name: state
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 50Gi

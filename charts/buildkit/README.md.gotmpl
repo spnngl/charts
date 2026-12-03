@@ -1,0 +1,363 @@
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Runs [BuildKit](https://github.com/moby/buildkit) `buildkitd` rootless,
+reachable over gRPC with mutual TLS, for `buildctl` and `docker buildx`
+(`remote` driver) clients. The image is
+[`ghcr.io/spnngl/images/buildkit`](https://github.com/spnngl/images/tree/main/containers/buildkit):
+rootless, uid 65532, `rootlesskit` entrypoint.
+
+## Install
+
+Rootless BuildKit creates user and mount namespaces and runs with
+`Unconfined` seccomp and AppArmor: the namespace must allow the Pod Security
+Standard `privileged`.
+
+```sh
+kubectl create namespace buildkit
+kubectl label namespace buildkit pod-security.kubernetes.io/enforce=privileged
+```
+
+### TLS
+
+The chart never creates the TLS Secret (`tls.mode: mtls`, default). It
+expects the cert-manager keys `ca.crt`, `tls.crt`, `tls.key`, in a Secret
+named after the release (`tls.existingSecret` to override). The server
+certificate must cover the Service name and, for the StatefulSet, the
+per-pod names of the headless Service:
+
+```yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: buildkit
+  namespace: buildkit
+spec:
+  secretName: buildkit
+  issuerRef: {kind: Issuer, name: buildkit-ca}   # a CA issuer: clients need its ca.crt
+  dnsNames:
+    - buildkit
+    - buildkit.buildkit.svc
+    - "*.buildkit-headless.buildkit.svc"
+  usages: [server auth]
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: buildkit-client
+  namespace: ci
+spec:
+  secretName: buildkit-client
+  issuerRef: {kind: Issuer, name: buildkit-ca}
+  commonName: ci
+  usages: [client auth]
+```
+
+buildkitd loads the certificates at startup only: restart the pods after a
+renewal (or let [Reloader](https://github.com/stakater/Reloader) do it with
+`podAnnotations: {reloader.stakater.com/auto: "true"}`).
+
+```sh
+helm install buildkit oci://ghcr.io/spnngl/charts/buildkit --version <version> -n buildkit
+
+buildctl --addr tcp://buildkit.buildkit.svc:1234 \
+  --tlscacert ca.crt --tlscert tls.crt --tlskey tls.key \
+  build --frontend dockerfile.v0 --local context=. --local dockerfile=.
+
+docker buildx create --name k8s --driver remote \
+  --driver-opt cacert=ca.crt,cert=tls.crt,key=tls.key,servername=buildkit.buildkit.svc \
+  tcp://buildkit.buildkit.svc:1234
+```
+
+`tls.mode: insecure` serves plain TCP instead: **anyone who reaches the port
+runs builds on your nodes**. Keep the NetworkPolicy and its
+`networkPolicy.grpc.from` tight then.
+
+## Cache and workload
+
+`persistence.type` picks where the local cache (`/var/lib/buildkit`) lives,
+and the workload with it:
+
+| `persistence.type` | Workload | Cache |
+|---|---|---|
+| `volumeClaimTemplate` (default) | StatefulSet, `Parallel` | one PVC per pod (`state-<fullname>-<n>`), kept on uninstall and scale-down |
+| `emptyDir` | Deployment, `RollingUpdate` | lost with the pod: pair it with a remote cache |
+| `existingClaim` | Deployment, `Recreate`, 1 replica at most | the claim you provide |
+
+The volume must be block storage mounted without `nosuid` / `nodev` (overlay
+snapshots, setuid binaries in builds): no NFS.
+
+`volumeClaimTemplate` fields are immutable on a StatefulSet. To grow the
+volumes, patch each PVC (StorageClass with `allowVolumeExpansion`), then
+delete the StatefulSet with `--cascade=orphan` and upgrade with the new size.
+
+### Garbage collection
+
+buildkitd GC is on by default and sizes itself from the filesystem holding
+`/var/lib/buildkit`: keep 10% reserved (at most 10 GB), at most 80% used
+(capped at **100 GB**), 20% free. On a PVC that is the volume: above
+125 GB, set `config.worker.oci.maxUsedSpace` (for example `400GB`) or the
+rest of the volume stays unused. On an `emptyDir` it is the **node disk**: with
+`persistence.emptyDir.sizeLimit`, the kubelet evicts the pod at the limit
+before GC would ever run. The chart therefore requires
+`config.worker.oci.maxUsedSpace` with a size limit; keep it about 20% below
+the limit (GC runs between builds, a running build can overshoot):
+
+```yaml
+persistence:
+  type: emptyDir
+  emptyDir:
+    sizeLimit: 60Gi
+config:
+  worker:
+    oci:
+      maxUsedSpace: 48GB
+```
+
+### Replicas and consistent hashing
+
+Each replica keeps its own cache, so more replicas mean colder caches. The
+ClusterIP Service spreads builds randomly. With the StatefulSet, clients can
+pin a project to one pod through the headless Service
+(`<fullname>-<n>.<fullname>-headless.<namespace>.svc`), for example by
+hashing the repository name, to keep its cache warm.
+
+### Remote cache
+
+Remote caches are a client choice, per build: the chart only provides the
+credentials buildkitd needs to reach them. Examples:
+
+```sh
+# Registry: the daemon uses the client's registry credentials (docker login).
+buildctl ... build ... \
+  --export-cache type=registry,ref=registry.example.com/team/app:cache,mode=max \
+  --import-cache type=registry,ref=registry.example.com/team/app:cache
+docker buildx build --builder k8s \
+  --cache-to type=registry,ref=registry.example.com/team/app:cache,mode=max \
+  --cache-from type=registry,ref=registry.example.com/team/app:cache .
+
+# S3: credentials come from the daemon (AWS SDK default chain).
+buildctl ... build ... \
+  --export-cache type=s3,region=eu-west-1,bucket=buildkit-cache,name=app,mode=max \
+  --import-cache type=s3,region=eu-west-1,bucket=buildkit-cache,name=app
+
+# Azure Blob Storage: credentials come from the daemon (DefaultAzureCredential).
+buildctl ... build ... \
+  --export-cache type=azblob,account_url=https://acct.blob.core.windows.net,name=app,mode=max \
+  --import-cache type=azblob,account_url=https://acct.blob.core.windows.net,name=app
+
+# GitHub Actions cache: the client passes the token.
+docker buildx build --builder k8s --cache-to type=gha,mode=max --cache-from type=gha .
+```
+
+Daemon-side credentials, never in `--export-cache` attributes (they would
+land in CI logs and build history):
+
+```yaml
+# S3 with IRSA (EKS) or EKS Pod Identity: annotate the ServiceAccount.
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/buildkit-cache
+# S3 elsewhere (MinIO, Ceph...): a shared credentials file from a Secret.
+extraVolumes:
+  - name: aws
+    secret:
+      secretName: buildkit-s3
+extraVolumeMounts:
+  - name: aws
+    mountPath: /etc/aws
+    readOnly: true
+extraEnv:
+  - name: AWS_SHARED_CREDENTIALS_FILE
+    value: /etc/aws/credentials
+# Azure workload identity: annotate the ServiceAccount, label the pods.
+#   serviceAccount.annotations: {azure.workload.identity/client-id: <id>}
+#   podLabels: {azure.workload.identity/use: "true"}
+```
+
+A non-AWS S3 endpoint also needs `endpoint_url=...,use_path_style=true` in
+the cache attributes. The identity webhooks (IRSA, Azure workload identity)
+inject their own projected token: the chart keeps the default ServiceAccount
+token unmounted.
+
+## Security
+
+- Rootless: uid/gid 65532, read-only root filesystem, no privileged
+  container. All capabilities are dropped except `SETUID` and `SETGID`: the
+  setuid `newuidmap` / `newgidmap` need them to write the id maps of the
+  user namespace builds run in (checked on kind: without them buildkitd
+  never becomes ready). For the same reason `allowPrivilegeEscalation` is
+  `true`.
+- Seccomp and AppArmor are `Unconfined`: their default profiles block the
+  `unshare` / `mount` calls rootless BuildKit makes. Hence PSS `privileged`.
+- `--oci-worker-no-process-sandbox` (default): build steps share the PID
+  namespace of buildkitd (upstream requirement without a privileged
+  container, see
+  [rootless.md](https://github.com/moby/buildkit/blob/master/docs/rootless.md)).
+  A build step can see and signal buildkitd's processes. It cannot read
+  their `/proc/<pid>/environ` or `/proc/<pid>/root` (checked on kind:
+  permission denied).
+- Build steps share the pod network (`rootlesskit --net host`): they reach
+  the debug port on `127.0.0.1`, whatever the NetworkPolicy says. Anyone who
+  can build can read `/debug/*`.
+- No ServiceAccount token, no Service environment variables.
+
+### User namespace and process sandbox
+
+`hostUsers: false` runs the pod in a user namespace: buildkitd and every
+build user map to unprivileged host ids, which limits what an escape out of
+the unconfined sandbox gets. On top of it, `securityContext.procMount:
+Unmasked` lets buildkitd mount a fresh `/proc` per build step: the chart
+then drops `--oci-worker-no-process-sandbox` and each step gets its own PID
+namespace.
+
+```yaml
+hostUsers: false
+securityContext:
+  procMount: Unmasked
+```
+
+Node requirements, else the pod does not start:
+
+- containerd 2.0+ or CRI-O, runc 1.2+, Linux 6.3+, idmap mounts on the
+  filesystems of the volumes.
+- kubelet `userNamespaces.idsPerPod` of at least `196608` (and a `kubelet`
+  entry in `/etc/subuid` / `/etc/subgid` sized to a multiple of it). The
+  image maps build users to ids 100000-165535: with the default 65536 ids
+  per pod, buildkitd fails with `newuidmap: write to uid_map failed:
+  Operation not permitted`.
+
+### Multi-platform builds
+
+Rootless buildkitd cannot register QEMU emulators: `RUN` steps for another
+architecture fail with `exec format error` unless the nodes already have
+binfmt_misc handlers (registered with the `F` flag, for example by a
+[tonistiigi/binfmt](https://github.com/tonistiigi/binfmt) DaemonSet or the
+node image). Cross-compiling Dockerfiles (`FROM --platform=$BUILDPLATFORM`)
+need nothing. Alternatively, run one release per architecture and give
+`docker buildx` a node per platform.
+
+## Observability
+
+All signals come from the debug listener (`debug.port`, port name `debug`)
+and the OpenTelemetry SDK. The debug listener has **no authentication**: the
+NetworkPolicy only admits `networkPolicy.debug.from`, and with that list
+empty (default) it admits nobody, Prometheus and Alloy included. Add them:
+
+```yaml
+networkPolicy:
+  debug:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
+```
+
+### Prometheus
+
+- `metrics.serviceMonitor` or `metrics.podMonitor` (not both). buildkitd
+  exports `buildkit_builds_total{status, error_code}`,
+  `buildkit_builds_steps_total{kind}`, `buildkit_build_duration_seconds`,
+  `rpc_server_call_duration_seconds`, compaction and Go runtime metrics.
+- `buildkit_build_duration_seconds` is an OpenTelemetry exponential
+  histogram, exported **only as a Prometheus native histogram**: the
+  monitors set `scrapeNativeHistograms: true` and the protobuf scrape
+  protocol first (`metrics.*.scrapeNativeHistograms`). Prometheus 3 honours
+  them; Prometheus 2.x also needs `--enable-feature=native-histograms`.
+- `metrics.prometheusRule` needs a monitor (the rules select its `job`
+  label: do not rewrite `job` in `relabelings`): `BuildkitDown` (fewer
+  pods up than `replicaCount`, so Pending and deleted pods count too),
+  `BuildkitBuildFailureRateHigh` (cancellations excluded),
+  `BuildkitBuildDurationHigh`, `BuildkitCacheVolumeFillingUp` (PVC types,
+  kubelet volume stats), `BuildkitPodRestarting` (kube-state-metrics).
+  `metrics.prometheusRule.disabled` turns single alerts off.
+- `metrics.dashboard` ships a Grafana dashboard ConfigMap for the Grafana
+  sidecar (`grafana_dashboard: "1"` label): builds, cache hit ratio, gRPC,
+  CPU, memory, cache volume, Go heap and metadata databases.
+
+### Traces and OTLP metrics
+
+```yaml
+opentelemetry:
+  exporter:
+    endpoint: http://alloy.monitoring.svc:4317   # one OTLP endpoint for both signals
+    protocol: grpc                               # or http/protobuf
+    insecure: true
+    headersSecret:                               # optional, OTEL_EXPORTER_OTLP_HEADERS format
+      name: otlp-headers
+  traces:
+    enabled: true
+  metrics:
+    enabled: true
+```
+
+Spans carry `k8s.namespace.name`, `k8s.node.name`, `k8s.pod.name` and
+`opentelemetry.resourceAttributes`. `buildctl` and `docker buildx` propagate
+the client's trace context, so a traced CI job parents the build spans.
+The exec probes (`buildctl debug workers`) run with tracing sampled off:
+they add no spans (checked on kind).
+
+`opentelemetry.ignoreErrors` (default `true`): a broken exporter setup is
+skipped instead of stopping buildkitd. Failed exports still log.
+
+### Profiles
+
+`profiling.annotations.enabled` adds the `profiles.grafana.com/*` pod
+annotations that Grafana Alloy (`pyroscope.scrape` with Kubernetes
+discovery) reads: CPU, memory and goroutine profiles from the debug port. Block
+and mutex profiles are left out: buildkitd never enables them, they stay
+empty. By hand:
+
+```sh
+kubectl -n buildkit port-forward pod/buildkit-0 6060
+go tool pprof http://127.0.0.1:6060/debug/pprof/profile?seconds=30
+# Go flight recorder: start it, reproduce, dump the last seconds of execution trace.
+curl -X POST http://127.0.0.1:6060/debug/flight/trace/start
+curl -o trace.out http://127.0.0.1:6060/debug/flight/trace
+curl -X POST http://127.0.0.1:6060/debug/flight/trace/stop
+go tool trace trace.out
+```
+
+## Resources
+
+Builds run as children of buildkitd, in the same cgroup: they share
+`resources.limits.memory`. The defaults (requests `250m` / `512Mi`, a `4Gi`
+memory limit, no CPU limit) are a floor for small builds, not a sizing.
+`GOMEMLIMIT` is `goMemLimitPercent` (50%) of the limit, low on purpose so the
+Go heap leaves room for the builds. No `GOMAXPROCS`: Go 1.25+ reads the
+cgroup CPU limit.
+
+Measured on kind (10 CPUs): idle buildkitd uses about 40 MB. A `go build`
+of Prometheus v3.5.0 brought the cgroup to a 4.15 GB peak (page cache
+included) under the 4Gi limit, without an OOM kill; buildkitd's own heap
+stayed near 12 MB. Compilers, not buildkitd, size the limit: raise it with
+the build parallelism (CPUs per node, concurrent builds per pod).
+
+`terminationGracePeriodSeconds` (600) bounds how long a pod waits for
+running builds on SIGTERM (checked on kind: a build in flight during a pod
+deletion completes).
+
+## Image
+
+The default image is `appVersion` pinned by the digest recorded in the
+`artifacthub.io/images` annotation of `Chart.yaml` (Renovate updates both
+together). Setting `image.tag` drops that digest; add `image.digest` to pin
+the tag again (`image.digest` without `image.tag` is an error). Another image
+must keep the same contract: rootless with `rootlesskit` as entrypoint, uid
+65532, `buildctl` and `nc` in `PATH`, `/run/user/65532` and
+`/var/lib/buildkit` writable.
+
+## Compatibility
+
+The values schema is strict: unknown keys fail the install. A breaking change
+to values bumps the chart MAJOR version; deprecations are announced one MINOR
+version ahead. Requires Kubernetes 1.33 or later.
+
+{{ template "chart.maintainersSection" . }}
+
+{{ template "chart.sourcesSection" . }}
+
+{{ template "chart.requirementsSection" . }}
+
+{{ template "chart.valuesSection" . }}

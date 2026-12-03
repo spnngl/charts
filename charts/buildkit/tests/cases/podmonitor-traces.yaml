@@ -1,0 +1,17 @@
+values:
+  persistence:
+    type: emptyDir
+  metrics:
+    podMonitor:
+      enabled: true
+      scrapeNativeHistograms: false
+    prometheusRule:
+      enabled: true
+      disabled:
+      - BuildkitPodRestarting
+  opentelemetry:
+    exporter:
+      endpoint: http://otel-collector:4318
+      protocol: http/protobuf
+    traces:
+      enabled: true

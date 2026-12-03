@@ -1,0 +1,5 @@
+values:
+  securityContext:
+    procMount: Unmasked
+expect:
+  error: at '/hostUsers'

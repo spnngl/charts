@@ -1,0 +1,67 @@
+{{- /* Nothing to dial without pods (replicaCount 0, as in ct install). */}}
+{{- if gt (int .Values.replicaCount) 0 }}
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    ignore-check.kube-linter.io/no-liveness-probe: "One-shot hook pod that exits within seconds."
+    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read."
+    ignore-check.kube-linter.io/no-readiness-probe: "One-shot hook pod that exits within seconds."
+    ignore-check.kube-linter.io/non-isolated-pod: "Short-lived test pod that only dials the gRPC Service."
+    ignore-check.kube-linter.io/restart-policy: "Never makes a failing helm test fail fast instead of retrying until the timeout."
+  labels:
+    {{- toYaml (merge (dict "app.kubernetes.io/component" "test" "app.kubernetes.io/name" (printf "%s-test" (include "buildkit.name" .))) (include "buildkit.labels" . | fromYaml)) | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}-test-connection
+  namespace: {{ .Release.Namespace }}
+spec:
+  automountServiceAccountToken: false
+  containers:
+    {{- /* A TCP check: a gRPC call would need a client certificate (mtls). The pod runs in the release namespace, which networkPolicy.grpc.from allows by default. */}}
+    - command:
+        - nc
+        - -z
+        - -w
+        - "5"
+        {{- /* Short name: the pod runs in the release namespace, and the busybox resolver does not walk the search list for names with ndots dots or more. */}}
+        - {{ include "buildkit.fullname" . | quote }}
+        - {{ .Values.service.port | quote }}
+      image: {{ include "buildkit.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      name: connection
+      resources:
+        limits:
+          memory: 32Mi
+        requests:
+          cpu: 10m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+  dnsConfig:
+    {{- toYaml .Values.dnsConfig | nindent 4 }}
+  enableServiceLinks: false
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.nodeSelector }}
+  nodeSelector:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  restartPolicy: Never
+  securityContext:
+    runAsGroup: 65532
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  {{- with .Values.tolerations }}
+  tolerations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}

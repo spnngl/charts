@@ -1,0 +1,44 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+{{- $grpc := dict "ports" (list (dict "port" (int .Values.service.port) "protocol" "TCP")) }}
+{{- with $np.grpc.from }}{{ $_ := set $grpc "from" . }}{{ end }}
+{{- $ingress := list $grpc }}
+{{- /* An empty from would allow any source: no debug rule instead. */}}
+{{- with $np.debug.from }}
+{{- $ingress = append $ingress (dict "from" . "ports" (list (dict "port" (int $.Values.debug.port) "protocol" "TCP"))) }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    {{- include "buildkit.labels" . | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  {{- if $np.egress.enabled }}
+  egress:
+    - ports:
+        - port: 53
+          protocol: TCP
+        - port: 53
+          protocol: UDP
+      {{- with $np.egress.dns.to }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- with $np.egress.to }}
+    - to:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+  {{- end }}
+  ingress:
+    {{- toYaml $ingress | nindent 4 }}
+  podSelector:
+    matchLabels:
+      {{- include "buildkit.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    {{- if $np.egress.enabled }}
+    - Egress
+    {{- end }}
+{{- end }}

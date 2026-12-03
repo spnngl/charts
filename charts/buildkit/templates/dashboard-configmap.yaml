@@ -1,0 +1,16 @@
+{{- if .Values.metrics.dashboard.enabled }}
+apiVersion: v1
+data:
+  buildkit.json: |
+    {{- .Files.Get "dashboards/buildkit.json" | nindent 4 }}
+kind: ConfigMap
+metadata:
+  {{- with .Values.metrics.dashboard.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  labels:
+    {{- toYaml (merge (include "buildkit.labels" . | fromYaml) (deepCopy .Values.metrics.dashboard.labels)) | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}-dashboard
+  namespace: {{ .Release.Namespace }}
+{{- end }}

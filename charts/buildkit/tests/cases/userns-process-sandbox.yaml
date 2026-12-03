@@ -1,0 +1,14 @@
+values:
+  hostUsers: false
+  securityContext:
+    procMount: Unmasked
+  persistence:
+    type: emptyDir
+    emptyDir:
+      sizeLimit: 60Gi
+  config:
+    worker:
+      oci:
+        gcpolicy:
+        - keepDuration: 48h
+          maxUsedSpace: 40GB

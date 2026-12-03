@@ -1,0 +1,1423 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "tls": {
+            "properties": {
+              "mode": {
+                "const": "insecure",
+                "required": []
+              }
+            },
+            "required": [
+              "mode"
+            ]
+          }
+        },
+        "required": [
+          "tls"
+        ]
+      },
+      "required": [],
+      "then": {
+        "properties": {
+          "tls": {
+            "properties": {
+              "existingSecret": {
+                "maxLength": 0,
+                "required": []
+              }
+            },
+            "required": []
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "persistence": {
+            "properties": {
+              "type": {
+                "const": "existingClaim",
+                "required": []
+              }
+            },
+            "required": [
+              "type"
+            ]
+          }
+        },
+        "required": [
+          "persistence"
+        ]
+      },
+      "required": [],
+      "then": {
+        "properties": {
+          "persistence": {
+            "properties": {
+              "existingClaim": {
+                "properties": {
+                  "name": {
+                    "minLength": 1,
+                    "required": []
+                  }
+                },
+                "required": []
+              }
+            },
+            "required": []
+          },
+          "replicaCount": {
+            "maximum": 1,
+            "required": []
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "not": {
+        "properties": {
+          "metrics": {
+            "properties": {
+              "podMonitor": {
+                "properties": {
+                  "enabled": {
+                    "const": true,
+                    "required": []
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              },
+              "serviceMonitor": {
+                "properties": {
+                  "enabled": {
+                    "const": true,
+                    "required": []
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "serviceMonitor",
+              "podMonitor"
+            ]
+          }
+        },
+        "required": [
+          "metrics"
+        ]
+      },
+      "required": []
+    },
+    {
+      "if": {
+        "properties": {
+          "metrics": {
+            "properties": {
+              "prometheusRule": {
+                "properties": {
+                  "enabled": {
+                    "const": true,
+                    "required": []
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "prometheusRule"
+            ]
+          }
+        },
+        "required": [
+          "metrics"
+        ]
+      },
+      "required": [],
+      "then": {
+        "properties": {
+          "metrics": {
+            "anyOf": [
+              {
+                "properties": {
+                  "serviceMonitor": {
+                    "properties": {
+                      "enabled": {
+                        "const": true,
+                        "required": []
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "serviceMonitor"
+                ]
+              },
+              {
+                "properties": {
+                  "podMonitor": {
+                    "properties": {
+                      "enabled": {
+                        "const": true,
+                        "required": []
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "podMonitor"
+                ]
+              }
+            ],
+            "required": []
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "opentelemetry": {
+            "anyOf": [
+              {
+                "properties": {
+                  "traces": {
+                    "properties": {
+                      "enabled": {
+                        "const": true,
+                        "required": []
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "traces"
+                ]
+              },
+              {
+                "properties": {
+                  "metrics": {
+                    "properties": {
+                      "enabled": {
+                        "const": true,
+                        "required": []
+                      }
+                    },
+                    "required": [
+                      "enabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "metrics"
+                ]
+              }
+            ],
+            "required": []
+          }
+        },
+        "required": [
+          "opentelemetry"
+        ]
+      },
+      "required": [],
+      "then": {
+        "properties": {
+          "opentelemetry": {
+            "properties": {
+              "exporter": {
+                "properties": {
+                  "endpoint": {
+                    "minLength": 1,
+                    "required": []
+                  }
+                },
+                "required": []
+              }
+            },
+            "required": []
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "securityContext": {
+            "properties": {
+              "procMount": {
+                "const": "Unmasked",
+                "required": []
+              }
+            },
+            "required": [
+              "procMount"
+            ]
+          }
+        },
+        "required": [
+          "securityContext"
+        ]
+      },
+      "required": [],
+      "then": {
+        "properties": {
+          "hostUsers": {
+            "const": false,
+            "required": []
+          }
+        },
+        "required": [
+          "hostUsers"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "affinity": {
+      "additionalProperties": true,
+      "description": "Affinity. Empty: preferred podAntiAffinity on hostname. A non-empty value replaces that default wholesale.",
+      "required": [],
+      "type": "object"
+    },
+    "config": {
+      "additionalProperties": true,
+      "description": "Free-form `buildkitd.toml` (`worker.oci`, `registry`, `gc`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Empty: upstream defaults (GC on, 50 history entries). Sizes can be strings (`maxUsedSpace: 400GB`).",
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "root",
+            "grpc",
+            "log",
+            "debug",
+            "trace"
+          ],
+          "required": []
+        },
+        "required": []
+      },
+      "required": [],
+      "type": "object"
+    },
+    "debug": {
+      "additionalProperties": false,
+      "properties": {
+        "port": {
+          "description": "Debug listener (`--debugaddr`): `/metrics`, `/debug/pprof/*`, flight recorder (`/debug/flight/trace`), `/debug/gc`, cache and compaction admin endpoints. No authentication: `networkPolicy.debug.from` restricts it.",
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "dnsConfig": {
+      "additionalProperties": true,
+      "description": "DNS config, also used by build steps (they share the pod network).",
+      "properties": {
+        "options": {
+          "description": "DNS options (fewer search-list lookups for registry FQDNs).",
+          "items": {
+            "additionalProperties": true,
+            "required": [],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "extraArgs": {
+      "description": "Extra buildkitd flags, appended after the chart's (for example `--allow-insecure-entitlement=network.host`). Flags the chart sets are rejected.",
+      "items": {
+        "minLength": 1,
+        "not": {
+          "pattern": "^--(addr|config|debugaddr|log-format|log-level|oci-worker-no-process-sandbox|root|tlscacert|tlscert|tlskey)(=|$)",
+          "required": []
+        },
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "extraEnv": {
+      "description": "Extra environment variables (`EnvVar` list), rendered after the chart's: `AWS_SHARED_CREDENTIALS_FILE`, Azure `AZURE_CLIENT_SECRET`, other `OTEL_*` (sampler, timeouts, compression). Env names the chart sets are rejected.",
+      "items": {
+        "properties": {
+          "name": {
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "GOMEMLIMIT",
+                "K8S_NAMESPACE",
+                "K8S_NODE_NAME",
+                "K8S_POD_NAME",
+                "OTEL_SERVICE_NAME",
+                "OTEL_RESOURCE_ATTRIBUTES",
+                "OTEL_IGNORE_ERROR",
+                "OTEL_EXPORTER_OTLP_ENDPOINT",
+                "OTEL_EXPORTER_OTLP_PROTOCOL",
+                "OTEL_EXPORTER_OTLP_INSECURE",
+                "OTEL_EXPORTER_OTLP_HEADERS",
+                "OTEL_TRACES_EXPORTER",
+                "OTEL_METRICS_EXPORTER",
+                "OTEL_METRIC_EXPORT_INTERVAL"
+              ],
+              "required": []
+            },
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "extraVolumeMounts": {
+      "description": "Extra volume mounts for the buildkitd container.",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "extraVolumes": {
+      "description": "Extra volumes (registry CA files, an AWS shared credentials file for the S3 cache, ...).",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "fullnameOverride": {
+      "description": "Override the full resource name (default `\u003crelease\u003e-\u003cchart\u003e`).",
+      "type": "string"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "type": "object"
+    },
+    "goMemLimitPercent": {
+      "description": "`GOMEMLIMIT` as a percentage of `resources.limits.memory`. Low on purpose: build steps run in the same cgroup and share the limit.",
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "hostUsers": {
+      "description": "Run the pod in a user namespace (`false`: uid 65532 and the build users map to unprivileged host uids). Needs node support (containerd 2.0+ or CRI-O, runc 1.2+, kernel 6.3+, idmap mounts on the volume filesystems) and kubelet `userNamespaces.idsPerPod` of at least 196608: the image maps build users to ids 100000-165535, past the default 65536 (`newuidmap: write to uid_map failed`). With `false`, `securityContext.procMount: Unmasked` gives each build step its own PID namespace.",
+      "type": "boolean"
+    },
+    "image": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "description": "Image digest, only valid together with `image.tag`.",
+          "pattern": "^(sha256:[a-f0-9]{64})?$",
+          "type": "string"
+        },
+        "pullPolicy": {
+          "description": "Image pull policy.",
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ],
+          "type": "string"
+        },
+        "repository": {
+          "description": "Image repository. The chart relies on its contract (rootless, uid 65532, paths): see the README before swapping it.",
+          "type": "string"
+        },
+        "tag": {
+          "description": "Image tag. Empty: `appVersion` pinned by the digest recorded in `Chart.yaml`. When set, the chart digest is not applied; add `image.digest` to pin it.",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "imagePullSecrets": {
+      "description": "Image pull secrets (list of `{name: \u003csecret\u003e}`).",
+      "items": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "livenessProbe": {
+      "additionalProperties": true,
+      "description": "Liveness probe timings (`buildctl debug workers`). Lenient: a daemon busy with heavy builds answers slowly, and a restart kills every running build.",
+      "properties": {
+        "failureThreshold": {
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "type": "integer"
+        }
+      },
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "exec",
+            "grpc",
+            "httpGet",
+            "tcpSocket"
+          ],
+          "required": []
+        },
+        "required": []
+      },
+      "required": [],
+      "type": "object"
+    },
+    "log": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "description": "buildkitd log format (`--log-format`).",
+          "enum": [
+            "text",
+            "json"
+          ],
+          "type": "string"
+        },
+        "level": {
+          "description": "buildkitd log level (`--log-level`).",
+          "enum": [
+            "trace",
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "dashboard": {
+          "additionalProperties": false,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ConfigMap annotations (for example `grafana_folder: CI`).",
+              "required": [],
+              "type": "object"
+            },
+            "enabled": {
+              "description": "Create a ConfigMap holding a Grafana dashboard, picked up by the Grafana sidecar through `labels`. Its uid is fixed (`buildkit`) and it selects namespace, job and pod: enable it in one release per Grafana.",
+              "type": "boolean"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ConfigMap labels the Grafana sidecar watches.",
+              "properties": {
+                "grafana_dashboard": {
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "type": "object"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "podMonitor": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a Prometheus Operator PodMonitor (no Service needed). Exclusive with `serviceMonitor`. Allow your Prometheus in `networkPolicy.debug.from`.",
+              "type": "boolean"
+            },
+            "interval": {
+              "description": "Scrape interval (empty: Prometheus default).",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra labels.",
+              "required": [],
+              "type": "object"
+            },
+            "metricRelabelings": {
+              "description": "Metric relabelings.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "relabelings": {
+              "description": "Relabelings.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "scrapeNativeHistograms": {
+              "description": "Scrape native histograms and ask for the protobuf format first (see `serviceMonitor.scrapeNativeHistograms`: with `false`, no build duration).",
+              "type": "boolean"
+            },
+            "scrapeTimeout": {
+              "description": "Scrape timeout (empty: Prometheus default).",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "prometheusRule": {
+          "additionalProperties": false,
+          "properties": {
+            "buildDurationP95Seconds": {
+              "description": "`BuildkitBuildDurationHigh` threshold: p95 duration of successful builds over 30m, in seconds.",
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            "buildFailureRatio": {
+              "description": "`BuildkitBuildFailureRateHigh` threshold: share of failed builds over 30m.",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            "cacheVolumeFreeRatio": {
+              "description": "`BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. GC keeps 20% free by default: below this, it is not keeping up.",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            "disabled": {
+              "description": "Alerts to leave out (at most four: disable `prometheusRule` instead). `BuildkitCacheVolumeFillingUp` reads kubelet volume stats (PVC types only), `BuildkitPodRestarting` reads kube-state-metrics: without them they never fire.",
+              "items": {
+                "enum": [
+                  "BuildkitDown",
+                  "BuildkitBuildFailureRateHigh",
+                  "BuildkitBuildDurationHigh",
+                  "BuildkitCacheVolumeFillingUp",
+                  "BuildkitPodRestarting"
+                ],
+                "type": "string"
+              },
+              "maxItems": 4,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "enabled": {
+              "description": "Create a Prometheus Operator PrometheusRule (alerts `BuildkitDown`, `BuildkitBuildFailureRateHigh`, `BuildkitBuildDurationHigh`, `BuildkitCacheVolumeFillingUp`, `BuildkitPodRestarting`). Needs `serviceMonitor` or `podMonitor`: the rules select the `job` label it sets.",
+              "type": "boolean"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra labels (for example `release: kube-prometheus-stack`).",
+              "required": [],
+              "type": "object"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "service": {
+          "additionalProperties": false,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Service annotations.",
+              "required": [],
+              "type": "object"
+            },
+            "enabled": {
+              "description": "Render the metrics Service on the debug port (also rendered when `serviceMonitor.enabled`).",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "serviceMonitor": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a Prometheus Operator ServiceMonitor. Exclusive with `podMonitor`. Allow your Prometheus in `networkPolicy.debug.from`.",
+              "type": "boolean"
+            },
+            "interval": {
+              "description": "Scrape interval (empty: Prometheus default).",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra labels (for example `release: kube-prometheus-stack`).",
+              "required": [],
+              "type": "object"
+            },
+            "metricRelabelings": {
+              "description": "Metric relabelings.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "relabelings": {
+              "description": "Relabelings.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "scrapeNativeHistograms": {
+              "description": "Scrape native histograms (`buildkit_build_duration_seconds` exists only as one) and ask for the protobuf format first. Prometheus 2.x also needs `--enable-feature=native-histograms`. With `false`, `BuildkitBuildDurationHigh` and the build duration panel stay empty.",
+              "type": "boolean"
+            },
+            "scrapeTimeout": {
+              "description": "Scrape timeout (empty: Prometheus default).",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "minReadySeconds": {
+      "description": "Seconds a new pod must be Ready before the rollout moves on to the next one.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "nameOverride": {
+      "description": "yaml-language-server: $schema=values.schema.json\nOverride the chart name used in resource names and labels.",
+      "type": "string"
+    },
+    "networkPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "debug": {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "description": "NetworkPolicyPeer list allowed to reach the debug port (metrics, pprof, `/debug/gc`). Empty: none, so add your Prometheus and Alloy here. Build steps reach it on `127.0.0.1` whatever this says.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "egress": {
+          "additionalProperties": false,
+          "properties": {
+            "dns": {
+              "additionalProperties": false,
+              "properties": {
+                "to": {
+                  "description": "DNS peers (port 53 TCP/UDP). Override for NodeLocal DNSCache or non-standard labels.",
+                  "items": {
+                    "required": [],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "enabled": {
+              "description": "Restrict egress to DNS and `to`. Builds pull images, sources and caches from anywhere: list every registry, git host and remote cache.",
+              "type": "boolean"
+            },
+            "to": {
+              "description": "NetworkPolicyPeer list reachable on any port (registries, git hosts, remote caches, the OTLP collector). Empty: DNS only.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Create a NetworkPolicy (ingress: gRPC and debug ports). Build steps share the pod network: egress rules apply to them too.",
+          "type": "boolean"
+        },
+        "grpc": {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "description": "NetworkPolicyPeer list allowed to reach the gRPC port. Default: pods of the release namespace. Empty: any source.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "nodeSelector": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Node selector.",
+      "properties": {
+        "kubernetes.io/os": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "opentelemetry": {
+      "additionalProperties": false,
+      "properties": {
+        "exporter": {
+          "additionalProperties": false,
+          "properties": {
+            "endpoint": {
+              "description": "`OTEL_EXPORTER_OTLP_ENDPOINT` (with its `http://` or `https://` scheme), shared by traces and metrics (for example `http://otel-collector.monitoring:4317`).",
+              "pattern": "^(https?://.+)?$",
+              "type": "string"
+            },
+            "headersSecret": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "description": "Key in the Secret.",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Secret holding `OTEL_EXPORTER_OTLP_HEADERS` (`key1=value1,key2=value2`, for example an auth token). Read from env: the OTEL SDK reads headers nowhere else.",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
+            "insecure": {
+              "description": "`OTEL_EXPORTER_OTLP_INSECURE`: no TLS to the collector (gRPC only; for HTTP use an `http://` endpoint).",
+              "type": "boolean"
+            },
+            "protocol": {
+              "description": "`OTEL_EXPORTER_OTLP_PROTOCOL`.",
+              "enum": [
+                "grpc",
+                "http/protobuf"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "ignoreErrors": {
+          "description": "`OTEL_IGNORE_ERROR`: a broken exporter setup is skipped instead of stopping buildkitd (failed exports still log).",
+          "type": "boolean"
+        },
+        "metrics": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Export metrics over OTLP, in delta temporality (upstream choice: a Prometheus OTLP receiver needs the collector `deltatocumulative` processor). The Prometheus endpoint stays on.",
+              "type": "boolean"
+            },
+            "intervalSeconds": {
+              "description": "Export interval in seconds (`OTEL_METRIC_EXPORT_INTERVAL`).",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "resourceAttributes": {
+          "additionalProperties": {
+            "pattern": "^[^,=]*$",
+            "type": "string"
+          },
+          "description": "Extra resource attributes (no `,` or `=`: `OTEL_RESOURCE_ATTRIBUTES` syntax), added to `k8s.namespace.name`, `k8s.node.name` and `k8s.pod.name`.",
+          "propertyNames": {
+            "pattern": "^[^,=]+$",
+            "required": []
+          },
+          "required": [],
+          "type": "object"
+        },
+        "serviceName": {
+          "description": "`OTEL_SERVICE_NAME`. Empty: `\u003cfullname\u003e`.",
+          "type": "string"
+        },
+        "traces": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Export traces over OTLP (builds, solver steps, gRPC; build steps can add spans through the forwarded socket).",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "persistence": {
+      "additionalProperties": false,
+      "properties": {
+        "emptyDir": {
+          "additionalProperties": false,
+          "properties": {
+            "sizeLimit": {
+              "description": "Size limit (`type: emptyDir`). Empty: none, GC sizes from the node disk. Requires `config.worker.oci.maxUsedSpace` below it: the kubelet evicts the pod past the limit, before GC would run.",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "existingClaim": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "description": "Name of an existing PVC (`type: existingClaim`).",
+              "type": "string"
+            },
+            "subPath": {
+              "description": "Sub-path inside the claim.",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "type": {
+          "description": "Where the local cache (`/var/lib/buildkit`) lives; picks the workload. `volumeClaimTemplate`: StatefulSet, one PVC per pod, kept on uninstall. `emptyDir`: Deployment, cache lost with the pod (pair it with a remote cache). `existingClaim`: Deployment with `Recreate`, one replica at most.",
+          "enum": [
+            "volumeClaimTemplate",
+            "emptyDir",
+            "existingClaim"
+          ],
+          "type": "string"
+        },
+        "volumeClaimTemplate": {
+          "additionalProperties": false,
+          "properties": {
+            "accessModes": {
+              "description": "Access modes.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "PVC annotations.",
+              "required": [],
+              "type": "object"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "PVC labels.",
+              "required": [],
+              "type": "object"
+            },
+            "size": {
+              "description": "Requested size. buildkitd GC keeps at most 80% of it used, capped at 100 GB (upstream default): above 125Gi, set `config.worker.oci.maxUsedSpace`. Immutable once installed: resize the PVCs, see the README.",
+              "type": "string"
+            },
+            "storageClassName": {
+              "description": "StorageClass (empty: cluster default). Block storage, mounted without `nosuid`/`nodev`.",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "podAnnotations": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Pod annotations (for example `reloader.stakater.com/auto: \"true\"` to restart on certificate renewal).",
+      "required": [],
+      "type": "object"
+    },
+    "podDisruptionBudget": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Create a PodDisruptionBudget (`unhealthyPodEvictionPolicy: AlwaysAllow`). An eviction kills the builds running on the pod.",
+          "type": "boolean"
+        },
+        "maxUnavailable": {
+          "description": "Pods that may be evicted at once.",
+          "required": [],
+          "type": [
+            "integer",
+            "string"
+          ]
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "podLabels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Extra pod labels (for example `azure.workload.identity/use: \"true\"`).",
+      "required": [],
+      "type": "object"
+    },
+    "podSecurityContext": {
+      "additionalProperties": true,
+      "description": "Pod security context. seccomp and AppArmor `Unconfined`: rootless BuildKit creates user and mount namespaces, which the runtime defaults block. The namespace needs PSS `privileged`.",
+      "properties": {
+        "appArmorProfile": {
+          "additionalProperties": true,
+          "properties": {
+            "type": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "fsGroup": {
+          "type": "integer"
+        },
+        "fsGroupChangePolicy": {
+          "type": "string"
+        },
+        "runAsGroup": {
+          "type": "integer"
+        },
+        "runAsNonRoot": {
+          "type": "boolean"
+        },
+        "runAsUser": {
+          "type": "integer"
+        },
+        "seccompProfile": {
+          "additionalProperties": true,
+          "properties": {
+            "type": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "priorityClassName": {
+      "description": "Priority class name.",
+      "type": "string"
+    },
+    "profiling": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Add the Grafana Alloy / Pyroscope pod annotations `profiles.grafana.com/{cpu,memory,goroutine}.*` (pprof on the debug port). Block and mutex profiles stay off: buildkitd never samples them.",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "readinessProbe": {
+      "additionalProperties": true,
+      "description": "Readiness probe timings (`buildctl debug workers`).",
+      "properties": {
+        "failureThreshold": {
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "type": "integer"
+        }
+      },
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "exec",
+            "grpc",
+            "httpGet",
+            "tcpSocket"
+          ],
+          "required": []
+        },
+        "required": []
+      },
+      "required": [],
+      "type": "object"
+    },
+    "replicaCount": {
+      "description": "Number of buildkitd pods. Each keeps its own local cache: more replicas mean colder caches unless clients hash on pods or share a remote cache.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "resources": {
+      "additionalProperties": true,
+      "description": "Resources, shared by buildkitd and every build step it runs (same cgroup). A floor, not a sizing: measure your builds, then tune. No CPU limit on purpose. `GOMEMLIMIT` follows the memory limit (`goMemLimitPercent`).",
+      "properties": {
+        "limits": {
+          "additionalProperties": true,
+          "properties": {
+            "memory": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "requests": {
+          "additionalProperties": true,
+          "properties": {
+            "cpu": {
+              "type": "string"
+            },
+            "memory": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "revisionHistoryLimit": {
+      "description": "Old ReplicaSets / controller revisions to keep.",
+      "type": "integer"
+    },
+    "securityContext": {
+      "additionalProperties": true,
+      "description": "Container security context. `allowPrivilegeEscalation: true`: the setuid `newuidmap`/`newgidmap` write the user namespace id maps. `procMount: Unmasked` (needs `hostUsers: false`) turns the process sandbox on: each build step gets its own PID namespace.",
+      "properties": {
+        "allowPrivilegeEscalation": {
+          "type": "boolean"
+        },
+        "appArmorProfile": {
+          "additionalProperties": true,
+          "properties": {
+            "type": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "capabilities": {
+          "additionalProperties": true,
+          "description": "Minimal set, measured on kind: SETUID and SETGID let newuidmap and\nnewgidmap (setuid root) write the id maps.",
+          "properties": {
+            "add": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "required": []
+              },
+              "type": "array"
+            },
+            "drop": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  }
+                ],
+                "required": []
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "privileged": {
+          "type": "boolean"
+        },
+        "readOnlyRootFilesystem": {
+          "type": "boolean"
+        },
+        "runAsGroup": {
+          "type": "integer"
+        },
+        "runAsNonRoot": {
+          "type": "boolean"
+        },
+        "runAsUser": {
+          "type": "integer"
+        },
+        "seccompProfile": {
+          "additionalProperties": true,
+          "properties": {
+            "type": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "service": {
+      "additionalProperties": false,
+      "properties": {
+        "port": {
+          "description": "gRPC port (container and Service).",
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "type": {
+          "description": "gRPC Service type (random balancing over replicas).",
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "serviceAccount": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "ServiceAccount annotations (IRSA `eks.amazonaws.com/role-arn`, Azure `azure.workload.identity/client-id`, ...: remote cache credentials).",
+          "required": [],
+          "type": "object"
+        },
+        "create": {
+          "description": "Create the ServiceAccount.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "ServiceAccount name. Empty: `\u003cfullname\u003e` (or `default` when `create` is false).",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "startupProbe": {
+      "additionalProperties": true,
+      "description": "Startup probe timings. The check is chart-owned: `buildctl debug workers` on the local socket (kubelet gRPC probes cannot speak TLS).",
+      "properties": {
+        "failureThreshold": {
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "type": "integer"
+        }
+      },
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "exec",
+            "grpc",
+            "httpGet",
+            "tcpSocket"
+          ],
+          "required": []
+        },
+        "required": []
+      },
+      "required": [],
+      "type": "object"
+    },
+    "terminationGracePeriodSeconds": {
+      "description": "Grace period: on SIGTERM buildkitd stops accepting builds and waits for running ones.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "tls": {
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": {
+          "description": "`mtls` only: Secret with the cert-manager keys `ca.crt`, `tls.crt`, `tls.key`. Empty: `\u003cfullname\u003e`. The chart never creates it; buildkitd reads it at startup only.",
+          "type": "string"
+        },
+        "mode": {
+          "description": "`mtls`: clients present a certificate signed by the Secret's `ca.crt`. `insecure`: plain TCP, anyone who reaches the port runs builds on the node.",
+          "enum": [
+            "mtls",
+            "insecure"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "tolerations": {
+      "description": "Tolerations.",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "topologySpreadConstraints": {
+      "description": "Topology spread constraints. Empty: spread over `topology.kubernetes.io/zone` (`ScheduleAnyway`). A non-empty value replaces that default.",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "verticalPodAutoscaler": {
+      "additionalProperties": false,
+      "properties": {
+        "controlledResources": {
+          "description": "Resources VPA controls.",
+          "items": {
+            "enum": [
+              "cpu",
+              "memory"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "enabled": {
+          "description": "Create a VerticalPodAutoscaler (needs the VPA CRDs, see the `vertical-pod-autoscaler-crds` chart). It scales requests only: `GOMEMLIMIT` is computed from `resources.limits.memory`, which must stay as set (keep `maxAllowed.memory` below it).",
+          "type": "boolean"
+        },
+        "maxAllowed": {
+          "additionalProperties": true,
+          "description": "Upper bound of recommendations.",
+          "required": [],
+          "type": "object"
+        },
+        "minAllowed": {
+          "additionalProperties": true,
+          "description": "Lower bound of recommendations (for example `{cpu: 250m, memory: 512Mi}`).",
+          "required": [],
+          "type": "object"
+        },
+        "updateMode": {
+          "description": "VPA update mode. Any mode but `Off` restarts pods, killing their builds.",
+          "enum": [
+            "Off",
+            "Initial",
+            "Recreate",
+            "InPlaceOrRecreate"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  "required": [],
+  "title": "buildkit values",
+  "type": "object"
+}

@@ -1,0 +1,5 @@
+values:
+  image:
+    digest: sha256:c6b5d9a1a589e6872f37783cde36747aaf87cc509b0cedfc2a9db161048e6b49
+expect:
+  error: image.digest requires image.tag

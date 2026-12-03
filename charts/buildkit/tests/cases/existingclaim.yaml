@@ -1,0 +1,8 @@
+values:
+  persistence:
+    type: existingClaim
+    existingClaim:
+      name: buildkit-cache
+      subPath: state
+  tls:
+    existingSecret: buildkit-tls

@@ -1,0 +1,24 @@
+{{- if .Values.verticalPodAutoscaler.enabled }}
+{{- $v := .Values.verticalPodAutoscaler }}
+{{- /* Requests only: GOMEMLIMIT is computed from the memory limit in values. */}}
+{{- $policy := dict "containerName" "buildkitd" "controlledResources" $v.controlledResources "controlledValues" "RequestsOnly" }}
+{{- with $v.minAllowed }}{{ $_ := set $policy "minAllowed" . }}{{ end }}
+{{- with $v.maxAllowed }}{{ $_ := set $policy "maxAllowed" . }}{{ end }}
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  labels:
+    {{- include "buildkit.labels" . | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  resourcePolicy:
+    containerPolicies:
+      {{- toYaml (list $policy) | nindent 6 }}
+  targetRef:
+    apiVersion: apps/v1
+    kind: {{ include "buildkit.kind" . }}
+    name: {{ include "buildkit.fullname" . }}
+  updatePolicy:
+    updateMode: {{ $v.updateMode | quote }}
+{{- end }}
