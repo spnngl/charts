@@ -81,9 +81,13 @@ jobs:
             name="$(basename "$dir")"
             [[ -f "$dir/values.schema.json" ]] || { echo "::error::$dir has no values.schema.json"; exit 1; }
             if [[ "$name" != *-crds ]]; then
-              # hand-written chart: standard workload checks
-              helm template "$name" "$dir" --namespace "$name" | kubeconform -strict -summary -ignore-missing-schemas -schema-location default
-              helm template "$name" "$dir" --namespace "$name" | kube-linter lint --config .kube-linter.yaml -
+              # hand-written chart: standard workload checks on the default
+              # values, or on the values ct install uses when the schema
+              # requires top-level values (no default render exists)
+              values=()
+              if jq -e '(.required // []) | length > 0' "$dir/values.schema.json" > /dev/null; then values=(-f "$dir/ci/default-values.yaml"); fi
+              helm template "$name" "$dir" --namespace "$name" "${values[@]}" | kubeconform -strict -summary -ignore-missing-schemas -schema-location default
+              helm template "$name" "$dir" --namespace "$name" "${values[@]}" | kube-linter lint --config .kube-linter.yaml -
               # values.schema.json is generated from values.yaml (flags documented in CONTRIBUTING.md)
               helm-schema -k title,default,required -C -c "$dir" || { echo "::error::$dir/values.schema.json is out of date, run helm-schema -k title,default,required -c $dir"; exit 1; }
               if [[ -f "$dir/README.md.gotmpl" ]]; then
