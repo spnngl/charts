@@ -195,7 +195,9 @@ search per chart hits HTTP 429; create a missing one as `spnngl-<chart>`;
 `<chart>:artifacthub.io` unless that tag already has the same layer digest;
 idempotent, skipped with a warning without AH secrets, so it also catches
 charts published before the secrets existed), and
-`tooling/release/verify.nu` running the documented verify commands from a job
+`tooling/release/verify.nu` rendering the published chart (with
+`ci/default-values.yaml` when its schema has top-level `required` keys) and
+running the documented verify commands from a job
 without repo secrets (matrix, in parallel). `workflow_dispatch` with nothing to publish still runs
 the Artifact Hub job.
 

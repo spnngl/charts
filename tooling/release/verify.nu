@@ -3,7 +3,7 @@
 # the chart READMEs against the published artifact. Needs no secrets.
 #   nu tooling/release/verify.nu <chart-name> <version>
 
-use ../crdgen/config.nu [OCI_BASE OCI_HOST_PATH OWNER COSIGN_IDENTITY_REGEXP COSIGN_OIDC_ISSUER]
+use ../crdgen/config.nu [OCI_BASE OCI_HOST_PATH OWNER COSIGN_IDENTITY_REGEXP COSIGN_OIDC_ISSUER REPO_ROOT]
 use ../crdgen/exec.nu [run-checked]
 
 def step [what: string, cmd: closure] {
@@ -22,8 +22,15 @@ def main [
   let dir = (mktemp -d -t verify.XXXXXX)
 
   try {
-    step $"helm pull ($OCI_BASE)/($chart) ($version)" { ^helm pull $"($OCI_BASE)/($chart)" --version $version -d $dir }
-    step "chart renders" { ^helm template smoke ($dir | path join $"($chart)-($version).tgz") }
+    step $"helm pull ($OCI_BASE)/($chart) ($version)" { ^helm pull $"($OCI_BASE)/($chart)" --version $version -d $dir --untar }
+    let pulled = ($dir | path join $chart)
+    # A schema with top-level required values has no default render: use the
+    # values ct installs with, from this checkout (same rule as pr.yml).
+    let schema = ($pulled | path join values.schema.json)
+    let values = if ($schema | path exists) and (open $schema | get -o required | default [] | is-not-empty) {
+      [-f ($REPO_ROOT | path join charts $chart ci default-values.yaml)]
+    } else { [] }
+    step "chart renders" { ^helm template smoke $pulled ...$values }
     step "cosign verify (keyless)" { ^cosign verify ...$id $ref }
     step "cosign verify-attestation (SBOM, keyless)" { ^cosign verify-attestation ...$id --type spdxjson $ref }
     step "gh attestation verify (provenance)" { ^gh attestation verify $"oci://($ref)" --owner $OWNER }
