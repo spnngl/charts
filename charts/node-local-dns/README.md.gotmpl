@@ -179,7 +179,48 @@ margin.
   kube-state-metrics; critical in `linkLocal` mode, warning otherwise),
   `NodeLocalDNSSetupErrors` (interface or iptables setup failures, warning),
   `NodeLocalDNSServfail` (more than `servfailRatio` SERVFAIL answers for
-  15 minutes, warning).
+  15 minutes, warning), `NodeLocalDNSUpstreamUnhealthy` (caches failing
+  health checks to an upstream server for 15 minutes, one alert per server,
+  warning).
+
+## Logs, traces and profiles
+
+The image has the CoreDNS `log`, `trace` and `pprof` plugins; enable them with
+`corefile.extraPlugins`. A plugin with options needs a multi-line item (the
+Corefile does not accept `{ }` on one line):
+
+```yaml
+extraEnv:
+  - name: POD_IP
+    valueFrom:
+      fieldRef:
+        fieldPath: status.podIP
+corefile:
+  extraPlugins:
+    # failed queries only: logging every query is costly at high rates
+    - |-
+      log . {
+        class denial error
+      }
+    # one query in 100
+    - |-
+      trace zipkin 10.0.0.9:9411 {
+        every 100
+      }
+    - pprof {$POD_IP}:6053
+```
+
+- Logs go to stdout; `errors` is always on.
+- `trace` exports to Zipkin or Datadog only, not OTLP: an OpenTelemetry
+  Collector takes the spans with its `zipkin` receiver. The pods resolve with
+  the node's resolvers (`dnsPolicy: Default`), so the endpoint is an IP or a
+  name the nodes resolve, not a `*.svc` name.
+- `pprof` alone listens on `localhost:6053`, reachable with
+  `kubectl port-forward <pod> 6053` in every mode. A profiler that scrapes the
+  pods needs `{$POD_IP}` as above (`[{$POD_IP}]:6053` with IPv6; in host modes the pod IP is the node IP:
+  the endpoint is unauthenticated, firewall it like the metrics).
+
+Verified on kind in `iptables` mode with the values above.
 
 ## Compatibility
 

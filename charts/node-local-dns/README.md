@@ -179,7 +179,48 @@ margin.
   kube-state-metrics; critical in `linkLocal` mode, warning otherwise),
   `NodeLocalDNSSetupErrors` (interface or iptables setup failures, warning),
   `NodeLocalDNSServfail` (more than `servfailRatio` SERVFAIL answers for
-  15 minutes, warning).
+  15 minutes, warning), `NodeLocalDNSUpstreamUnhealthy` (caches failing
+  health checks to an upstream server for 15 minutes, one alert per server,
+  warning).
+
+## Logs, traces and profiles
+
+The image has the CoreDNS `log`, `trace` and `pprof` plugins; enable them with
+`corefile.extraPlugins`. A plugin with options needs a multi-line item (the
+Corefile does not accept `{ }` on one line):
+
+```yaml
+extraEnv:
+  - name: POD_IP
+    valueFrom:
+      fieldRef:
+        fieldPath: status.podIP
+corefile:
+  extraPlugins:
+    # failed queries only: logging every query is costly at high rates
+    - |-
+      log . {
+        class denial error
+      }
+    # one query in 100
+    - |-
+      trace zipkin 10.0.0.9:9411 {
+        every 100
+      }
+    - pprof {$POD_IP}:6053
+```
+
+- Logs go to stdout; `errors` is always on.
+- `trace` exports to Zipkin or Datadog only, not OTLP: an OpenTelemetry
+  Collector takes the spans with its `zipkin` receiver. The pods resolve with
+  the node's resolvers (`dnsPolicy: Default`), so the endpoint is an IP or a
+  name the nodes resolve, not a `*.svc` name.
+- `pprof` alone listens on `localhost:6053`, reachable with
+  `kubectl port-forward <pod> 6053` in every mode. A profiler that scrapes the
+  pods needs `{$POD_IP}` as above (`[{$POD_IP}]:6053` with IPv6; in host modes the pod IP is the node IP:
+  the endpoint is unauthenticated, firewall it like the metrics).
+
+Verified on kind in `iptables` mode with the values above.
 
 ## Compatibility
 
@@ -214,7 +255,7 @@ Kubernetes: `>=1.34.0-0`
 | clusterDomain | string | `"cluster.local"` | Cluster domain (kubelet `clusterDomain`). Its queries and reverse lookups go to cluster DNS, the rest to the node's resolvers. |
 | corefile.cluster.cache | list | `["success 9984 30","denial 9984 5"]` | Lines inside `cache { }` of the cluster domain, `in-addr.arpa` and `ip6.arpa` blocks. Empty: `cache 30`. |
 | corefile.cluster.forward | list | `["force_tcp"]` | Lines inside `forward . <cluster DNS> { }` of those blocks. |
-| corefile.extraPlugins | list | `[]` | Lines added to every block the chart renders (for example `log`, `debug`). |
+| corefile.extraPlugins | list | `[]` | Lines added to every block the chart renders (for example `log`, `debug`). A plugin with options needs a multi-line item: see the README for logs, traces and profiles. |
 | corefile.extraServerBlocks | string | `""` | Raw Corefile appended after the chart blocks. In host modes its blocks need their own `bind` (`localIP`, plus `clusterDNSIP` in `iptables` mode). |
 | corefile.stubDomains | list | `[]` | Zones forwarded to other resolvers, one block each: `{zones: [corp.example], servers: [10.0.0.53], cache: [], forward: []}`. `cache` and `forward` as in `upstream`. |
 | corefile.upstream.cache | list | `[]` | Lines inside `cache { }` of the `.` block (for example `serve_stale 1h immediate`, `prefetch 10`). Empty: `cache 30`. |
@@ -240,8 +281,8 @@ Kubernetes: `>=1.34.0-0`
 | metrics.podMonitor.relabelings | list | `[]` | Relabelings. |
 | metrics.podMonitor.scrapeTimeout | string | `""` | Scrape timeout (empty: Prometheus default). |
 | metrics.port | int | `9253` | Port of the CoreDNS metrics. In host modes it is a port of every node, on `127.0.0.1` unless `podMonitor.enabled`. |
-| metrics.prometheusRule.disabled | list | `[]` | Alerts to leave out (at most two: disable `prometheusRule` instead). `NodeLocalDNSNotReady` reads kube-state-metrics: without it, it never fires. |
-| metrics.prometheusRule.enabled | bool | `false` | Create a Prometheus Operator PrometheusRule (alerts `NodeLocalDNSNotReady`, `NodeLocalDNSSetupErrors`, `NodeLocalDNSServfail`). Needs `podMonitor`: the rules select the `job` label it sets. |
+| metrics.prometheusRule.disabled | list | `[]` | Alerts to leave out (at most three: disable `prometheusRule` instead). `NodeLocalDNSNotReady` reads kube-state-metrics: without it, it never fires. |
+| metrics.prometheusRule.enabled | bool | `false` | Create a Prometheus Operator PrometheusRule (alerts `NodeLocalDNSNotReady`, `NodeLocalDNSSetupErrors`, `NodeLocalDNSServfail`, `NodeLocalDNSUpstreamUnhealthy`). Needs `podMonitor`: the rules select the `job` label it sets. |
 | metrics.prometheusRule.labels | object | `{}` | Extra labels (for example `release: kube-prometheus-stack`). |
 | metrics.prometheusRule.servfailRatio | float | `0.05` | `NodeLocalDNSServfail` threshold: share of SERVFAIL answers of a cache (5m rate, caches answering at least 0.1 query/s). Cluster DNS or the node's resolvers fail or are unreachable. |
 | minReadySeconds | int | `10` | Seconds a new cache must be Ready before its old pod stops. In host modes the old pod can answer the new pod's probes (shared port): this delay covers the new pod's startup. |

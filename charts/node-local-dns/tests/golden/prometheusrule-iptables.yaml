@@ -266,6 +266,14 @@ spec:
           for: 10m
           labels:
             severity: warning
+        - alert: NodeLocalDNSUpstreamUnhealthy
+          annotations:
+            description: "{{ $value }} cache(s) of node-local-dns/node-local-dns have failed health checks to upstream {{ $labels.to }} for 15 minutes: their queries go to the other servers of the block, or fail when none is healthy."
+            summary: A NodeLocal DNSCache upstream is unhealthy.
+          expr: "count by (namespace, to) (sum by (namespace, pod, to) (rate(coredns_proxy_healthcheck_failures_total{job=\"node-local-dns/node-local-dns\", namespace=\"node-local-dns\"}[5m])) > 0)"
+          for: 15m
+          labels:
+            severity: warning
 ---
 # Source: node-local-dns/templates/service-upstream.yaml
 apiVersion: v1

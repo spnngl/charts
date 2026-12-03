@@ -71,3 +71,22 @@ ruleTests:
               exp_annotations:
                 summary: NodeLocal DNSCache answers SERVFAIL.
                 description: "10% of the answers of node-local-dns/a were SERVFAIL for 15 minutes: cluster DNS or the upstream resolvers fail or are unreachable."
+    - name: upstream unhealthy fires per upstream, counting caches
+      interval: 1m
+      input_series:
+        - series: coredns_proxy_healthcheck_failures_total{job="node-local-dns/node-local-dns", namespace="node-local-dns", pod="a", proxy_name="forward", to="10.0.0.1:53"}
+          values: 0x5 120+120x35
+        - series: coredns_proxy_healthcheck_failures_total{job="node-local-dns/node-local-dns", namespace="node-local-dns", pod="b", proxy_name="forward", to="10.0.0.1:53"}
+          values: 0x5 120+120x35
+        # single failed check: the alert needs 15 minutes of failures
+        - series: coredns_proxy_healthcheck_failures_total{job="node-local-dns/node-local-dns", namespace="node-local-dns", pod="c", proxy_name="forward", to="10.0.0.2:53"}
+          values: 0x5 1x35
+      alert_rule_test:
+        - {eval_time: 19m, alertname: NodeLocalDNSUpstreamUnhealthy, exp_alerts: []}
+        - eval_time: 25m
+          alertname: NodeLocalDNSUpstreamUnhealthy
+          exp_alerts:
+            - exp_labels: {severity: warning, namespace: node-local-dns, to: "10.0.0.1:53"}
+              exp_annotations:
+                summary: A NodeLocal DNSCache upstream is unhealthy.
+                description: "2 cache(s) of node-local-dns/node-local-dns have failed health checks to upstream 10.0.0.1:53 for 15 minutes: their queries go to the other servers of the block, or fail when none is healthy."

@@ -207,7 +207,7 @@ corefile:
   #   type: string
   #   minLength: 1
   # @schema
-  # -- Lines added to every block the chart renders (for example `log`, `debug`).
+  # -- Lines added to every block the chart renders (for example `log`, `debug`). A plugin with options needs a multi-line item: see the README for logs, traces and profiles.
   extraPlugins: []
   # -- Raw Corefile appended after the chart blocks. In host modes its blocks need their own `bind` (`localIP`, plus `clusterDNSIP` in `iptables` mode).
   extraServerBlocks: ""
@@ -257,7 +257,7 @@ metrics:
     # -- Metric relabelings.
     metricRelabelings: []
   prometheusRule:
-    # -- Create a Prometheus Operator PrometheusRule (alerts `NodeLocalDNSNotReady`, `NodeLocalDNSSetupErrors`, `NodeLocalDNSServfail`). Needs `podMonitor`: the rules select the `job` label it sets.
+    # -- Create a Prometheus Operator PrometheusRule (alerts `NodeLocalDNSNotReady`, `NodeLocalDNSSetupErrors`, `NodeLocalDNSServfail`, `NodeLocalDNSUpstreamUnhealthy`). Needs `podMonitor`: the rules select the `job` label it sets.
     enabled: false
     # @schema
     # type: object
@@ -269,12 +269,12 @@ metrics:
     # @schema
     # type: array
     # uniqueItems: true
-    # maxItems: 2
+    # maxItems: 3
     # items:
     #   type: string
-    #   enum: [NodeLocalDNSNotReady, NodeLocalDNSSetupErrors, NodeLocalDNSServfail]
+    #   enum: [NodeLocalDNSNotReady, NodeLocalDNSSetupErrors, NodeLocalDNSServfail, NodeLocalDNSUpstreamUnhealthy]
     # @schema
-    # -- Alerts to leave out (at most two: disable `prometheusRule` instead). `NodeLocalDNSNotReady` reads kube-state-metrics: without it, it never fires.
+    # -- Alerts to leave out (at most three: disable `prometheusRule` instead). `NodeLocalDNSNotReady` reads kube-state-metrics: without it, it never fires.
     disabled: []
     # @schema
     # type: number

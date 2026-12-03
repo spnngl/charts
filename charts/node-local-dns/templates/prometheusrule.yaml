@@ -48,4 +48,15 @@ spec:
           labels:
             severity: warning
         {{- end }}
+        {{- if not (has "NodeLocalDNSUpstreamUnhealthy" $m.disabled) }}
+        - alert: NodeLocalDNSUpstreamUnhealthy
+          annotations:
+            description: {{ printf "%s cache(s) of %s/%s have failed health checks to upstream %s for 15 minutes: their queries go to the other servers of the block, or fail when none is healthy." "{{ $value }}" .Release.Namespace $fullname "{{ $labels.to }}" | quote }}
+            summary: A NodeLocal DNSCache upstream is unhealthy.
+          {{- /* forward checks a server only after a failed query, then every 0.5s until it answers: failures stop with the outage. */}}
+          expr: {{ printf "count by (namespace, to) (sum by (namespace, pod, to) (rate(coredns_proxy_healthcheck_failures_total{%s}[5m])) > 0)" $sel | quote }}
+          for: 15m
+          labels:
+            severity: warning
+        {{- end }}
 {{- end }}
