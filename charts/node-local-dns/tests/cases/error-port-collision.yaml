@@ -1,0 +1,5 @@
+values:
+  mode: linkLocal
+  healthPort: 9253
+expect:
+  error: "must differ from each other"

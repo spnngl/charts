@@ -1,0 +1,4 @@
+values:
+  mode: linkLocal
+  updateStrategy:
+    type: OnDelete

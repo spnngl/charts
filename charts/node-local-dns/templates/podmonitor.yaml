@@ -1,0 +1,39 @@
+{{- if .Values.metrics.podMonitor.enabled }}
+{{- $m := .Values.metrics.podMonitor }}
+{{- $endpoint := dict "path" "/metrics" }}
+{{- $relabelings := list }}
+{{- if include "node-local-dns.hostMode" . }}
+{{- /* Host-mode pods declare no container port (it would become a hostPort,
+which forbids a surging pod): Prometheus then makes one port-less target per
+container, given the port here. The pod IP is the node IP the metrics listen
+on. */}}
+{{- $relabelings = append $relabelings (dict
+  "action" "replace"
+  "replacement" (printf (ternary "[${1}]:%v" "${1}:%v" (contains ":" .Values.localIP)) .Values.metrics.port)
+  "sourceLabels" (list "__meta_kubernetes_pod_ip")
+  "targetLabel" "__address__") }}
+{{- else }}
+{{- $_ := set $endpoint "port" "metrics" }}
+{{- end }}
+{{- $relabelings = concat $relabelings $m.relabelings }}
+{{- with $relabelings }}{{ $_ := set $endpoint "relabelings" . }}{{ end }}
+{{- with $m.interval }}{{ $_ := set $endpoint "interval" . }}{{ end }}
+{{- with $m.scrapeTimeout }}{{ $_ := set $endpoint "scrapeTimeout" . }}{{ end }}
+{{- with $m.metricRelabelings }}{{ $_ := set $endpoint "metricRelabelings" . }}{{ end }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  labels:
+    {{- toYaml (merge (include "node-local-dns.labels" . | fromYaml) (deepCopy $m.labels)) | nindent 4 }}
+  name: {{ include "node-local-dns.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  podMetricsEndpoints:
+    {{- toYaml (list $endpoint) | nindent 4 }}
+  selector:
+    matchLabels:
+      {{- include "node-local-dns.selectorLabels" . | nindent 6 }}
+{{- end }}

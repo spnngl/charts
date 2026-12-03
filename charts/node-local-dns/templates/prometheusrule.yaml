@@ -1,0 +1,51 @@
+{{- if .Values.metrics.prometheusRule.enabled }}
+{{- $m := .Values.metrics.prometheusRule }}
+{{- $fullname := include "node-local-dns.fullname" . }}
+{{- /* job label set by the Prometheus Operator for a PodMonitor: <namespace>/<name>. */}}
+{{- $sel := printf "job=%q, namespace=%q" (printf "%s/%s" .Release.Namespace $fullname) .Release.Namespace }}
+{{- $ds := printf "namespace=%q, daemonset=%q" .Release.Namespace $fullname }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    {{- toYaml (merge (include "node-local-dns.labels" . | fromYaml) (deepCopy $m.labels)) | nindent 4 }}
+  name: {{ $fullname }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  groups:
+    - name: {{ $fullname }}
+      rules:
+        {{- if not (has "NodeLocalDNSNotReady" $m.disabled) }}
+        - alert: NodeLocalDNSNotReady
+          annotations:
+            description: {{ printf "%s node(s) running %s/%s have had no ready DNS cache for 15 minutes: %s." "{{ $value }}" .Release.Namespace $fullname (ternary "their pods cannot resolve names" "their pods resolve through cluster DNS directly" (eq .Values.mode "linkLocal")) | quote }}
+            summary: NodeLocal DNSCache is not ready on some nodes.
+          expr: {{ printf "kube_daemonset_status_desired_number_scheduled{%s} - kube_daemonset_status_number_ready{%s} > 0" $ds $ds | quote }}
+          for: 15m
+          labels:
+            {{- /* linkLocal has no fallback: a node without its cache has no DNS. */}}
+            severity: {{ ternary "critical" "warning" (eq .Values.mode "linkLocal") }}
+        {{- end }}
+        {{- if not (has "NodeLocalDNSSetupErrors" $m.disabled) }}
+        - alert: NodeLocalDNSSetupErrors
+          annotations:
+            description: {{ printf "%s failed to set up %s on its node (%s errors in 10 minutes): see its logs." "{{ $labels.namespace }}/{{ $labels.pod }}" "{{ $labels.errortype }}" "{{ $value }}" | quote }}
+            summary: NodeLocal DNSCache cannot set up its node.
+          expr: {{ printf "sum by (namespace, pod, errortype) (increase(coredns_nodecache_setup_errors_total{%s}[10m])) > 0" $sel | quote }}
+          for: 10m
+          labels:
+            severity: warning
+        {{- end }}
+        {{- if not (has "NodeLocalDNSServfail" $m.disabled) }}
+        - alert: NodeLocalDNSServfail
+          annotations:
+            description: {{ printf "%s of the answers of %s were SERVFAIL for 15 minutes: cluster DNS or the upstream resolvers fail or are unreachable." "{{ $value | humanizePercentage }}" "{{ $labels.namespace }}/{{ $labels.pod }}" | quote }}
+            summary: NodeLocal DNSCache answers SERVFAIL.
+          {{- /* At least 0.1 answer/s: on an idle cache a single SERVFAIL is a high ratio. */}}
+          {{- $answers := printf "sum by (namespace, pod) (rate(coredns_dns_responses_total{%s}[5m]))" $sel }}
+          expr: {{ printf "sum by (namespace, pod) (rate(coredns_dns_responses_total{%s, rcode=\"SERVFAIL\"}[5m])) / %s > %v and %s > 0.1" $sel $answers $m.servfailRatio $answers | quote }}
+          for: 15m
+          labels:
+            severity: warning
+        {{- end }}
+{{- end }}

@@ -1,0 +1,5 @@
+values:
+  mode: linkLocal
+  hostNetwork: true
+expect:
+  error: additional properties

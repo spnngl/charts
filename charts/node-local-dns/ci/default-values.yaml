@@ -1,0 +1,5 @@
+# ct install runs in a namespace without cluster DNS pods, on a kind cluster
+# shared with the other charts' installs. linkLocal mode binds 169.254.20.10
+# only: no pod of the cluster uses the cache, so its empty upstream Service
+# cannot break their DNS (iptables mode would take over the cluster DNS IP).
+mode: linkLocal

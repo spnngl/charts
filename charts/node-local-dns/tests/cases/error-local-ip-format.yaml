@@ -1,0 +1,5 @@
+values:
+  mode: linkLocal
+  localIP: node-local
+expect:
+  error: "is not valid ipv4"

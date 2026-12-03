@@ -1,0 +1,27 @@
+{{- /* The cache forwards cluster queries here: the cluster DNS Service IP is
+bound by the cache (iptables) or redirected to it (cilium). node-cache reads
+the IP from the service-link env of this Service (-upstreamsvc). */}}
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    ignore-check.kube-linter.io/dangling-service: "It selects the cluster DNS pods (upstreamService.selector), which this chart does not deploy."
+  labels:
+    {{- include "node-local-dns.labels" . | nindent 4 }}
+  name: {{ include "node-local-dns.upstreamServiceName" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+    - name: dns
+      port: 53
+      protocol: UDP
+      targetPort: 53
+    - name: dns-tcp
+      port: 53
+      protocol: TCP
+      targetPort: 53
+  selector:
+    {{- toYaml .Values.upstreamService.selector | nindent 4 }}
+  {{- with .Values.upstreamService.trafficDistribution }}
+  trafficDistribution: {{ . }}
+  {{- end }}

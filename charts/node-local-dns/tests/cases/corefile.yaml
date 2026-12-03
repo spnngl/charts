@@ -1,0 +1,28 @@
+values:
+  mode: linkLocal
+  corefile:
+    cluster:
+      cache: []
+      forward:
+        - force_tcp
+        - max_concurrent 1000
+    upstream:
+      servers: [1.1.1.1, 9.9.9.9]
+      cache:
+        - success 9984 300
+        - serve_stale 1h immediate
+      forward:
+        - policy sequential
+    stubDomains:
+      - zones: [corp.example, 10.in-addr.arpa]
+        servers: [10.0.0.53]
+        forward:
+          - force_tcp
+    extraPlugins: [log]
+    extraServerBlocks: |
+      internal.example:53 {
+          bind 169.254.20.10
+          hosts {
+              10.0.0.1 gw.internal.example
+          }
+      }

@@ -1,0 +1,723 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "iptables",
+            "required": []
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "required": [],
+      "then": {
+        "properties": {
+          "clusterDNSIP": {
+            "minLength": 1,
+            "required": []
+          }
+        },
+        "required": [
+          "clusterDNSIP"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "metrics": {
+            "properties": {
+              "prometheusRule": {
+                "properties": {
+                  "enabled": {
+                    "const": true,
+                    "required": []
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "prometheusRule"
+            ]
+          }
+        },
+        "required": [
+          "metrics"
+        ]
+      },
+      "required": [],
+      "then": {
+        "properties": {
+          "metrics": {
+            "properties": {
+              "podMonitor": {
+                "properties": {
+                  "enabled": {
+                    "const": true,
+                    "required": []
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "podMonitor"
+            ]
+          }
+        },
+        "required": []
+      }
+    }
+  ],
+  "properties": {
+    "affinity": {
+      "additionalProperties": true,
+      "description": "Affinity.",
+      "required": [],
+      "type": "object"
+    },
+    "cilium": {
+      "additionalProperties": false,
+      "properties": {
+        "clusterDNSService": {
+          "description": "`cilium` mode: name of the cluster DNS Service whose traffic the `CiliumLocalRedirectPolicy` sends to the node's cache. It must be in the release namespace, with ports named `dns` (UDP) and `dns-tcp` (TCP).",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "clusterDNSIP": {
+      "anyOf": [
+        {
+          "maxLength": 0,
+          "required": []
+        },
+        {
+          "format": "ipv4",
+          "required": []
+        },
+        {
+          "format": "ipv6",
+          "required": []
+        }
+      ],
+      "description": "Cluster IP of the cluster DNS Service, required in `iptables` mode (ignored otherwise): `kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}'`. A wrong IP takes over another Service's traffic or caches nothing.",
+      "type": "string"
+    },
+    "clusterDomain": {
+      "description": "Cluster domain (kubelet `clusterDomain`). Its queries and reverse lookups go to cluster DNS, the rest to the node's resolvers.",
+      "type": "string"
+    },
+    "corefile": {
+      "additionalProperties": false,
+      "properties": {
+        "cluster": {
+          "additionalProperties": false,
+          "properties": {
+            "cache": {
+              "description": "Lines inside `cache { }` of the cluster domain, `in-addr.arpa` and `ip6.arpa` blocks. Empty: `cache 30`.",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "forward": {
+              "description": "Lines inside `forward . \u003ccluster DNS\u003e { }` of those blocks.",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "extraPlugins": {
+          "description": "Lines added to every block the chart renders (for example `log`, `debug`).",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "extraServerBlocks": {
+          "description": "Raw Corefile appended after the chart blocks. In host modes its blocks need their own `bind` (`localIP`, plus `clusterDNSIP` in `iptables` mode).",
+          "type": "string"
+        },
+        "stubDomains": {
+          "description": "Zones forwarded to other resolvers, one block each: `{zones: [corp.example], servers: [10.0.0.53], cache: [], forward: []}`. `cache` and `forward` as in `upstream`.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "cache": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "forward": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "servers": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "zones": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "zones",
+              "servers"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "upstream": {
+          "additionalProperties": false,
+          "properties": {
+            "cache": {
+              "description": "Lines inside `cache { }` of the `.` block (for example `serve_stale 1h immediate`, `prefetch 10`). Empty: `cache 30`.",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "forward": {
+              "description": "Lines inside `forward . \u003cservers\u003e { }` of the `.` block (for example `max_concurrent 1000`, `policy sequential`).",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "servers": {
+              "description": "Resolvers of the `.` block. Empty: the node's (the kubelet `resolvConf`, through `dnsPolicy: Default`).",
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "extraArgs": {
+      "description": "Extra node-cache arguments (for example `-quiet`). Flags the chart sets or depends on are rejected. `-syncinterval=\u003cn\u003ens` sets the period (n seconds, default 60) at which node-cache restores its interface and iptables rules: in `iptables` mode it bounds the time a node's pods use cluster DNS after a rollout.",
+      "items": {
+        "minLength": 1,
+        "not": {
+          "pattern": "^--?(localip|conf|basecorefile|corefile|upstreamsvc|setupinterface|setupiptables|skipteardown|interfacename|health-port|prometheus-listen-address|metrics-listen-address|kubednscm|dns\\.port|pidfile)(=|$)",
+          "required": []
+        },
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "extraEnv": {
+      "description": "Extra environment variables (list of `EnvVar`). `GOMEMLIMIT` and `HOST_IP` are chart-owned and rejected.",
+      "items": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "not": {
+              "enum": [
+                "GOMEMLIMIT",
+                "HOST_IP"
+              ],
+              "required": []
+            },
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "extraVolumeMounts": {
+      "description": "Extra volume mounts for the node-cache container.",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "extraVolumes": {
+      "description": "Extra volumes.",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "fullnameOverride": {
+      "description": "Override the full resource name (default `\u003crelease\u003e-\u003cchart\u003e`).",
+      "type": "string"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "type": "object"
+    },
+    "healthPort": {
+      "description": "Port of the CoreDNS `health` plugin. In host modes it is a port of `localIP` on every node.",
+      "maximum": 65535,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "image": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "description": "Image digest, only valid together with `image.tag`.",
+          "pattern": "^(sha256:[a-f0-9]{64})?$",
+          "type": "string"
+        },
+        "pullPolicy": {
+          "description": "Image pull policy.",
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ],
+          "type": "string"
+        },
+        "repository": {
+          "description": "Image repository.",
+          "type": "string"
+        },
+        "tag": {
+          "description": "Image tag. Empty: `appVersion` pinned by the digest recorded in `Chart.yaml`. When set, the chart digest is not applied; add `image.digest` to pin it.",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "imagePullSecrets": {
+      "description": "Image pull secrets (list of `{name: \u003csecret\u003e}`).",
+      "items": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "livenessProbe": {
+      "additionalProperties": true,
+      "description": "Liveness probe on the `health` plugin (the process serves; upstream failures never fail it).",
+      "properties": {
+        "failureThreshold": {
+          "type": "integer"
+        },
+        "httpGet": {
+          "additionalProperties": true,
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "periodSeconds": {
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "localIP": {
+      "anyOf": [
+        {
+          "format": "ipv4",
+          "required": []
+        },
+        {
+          "format": "ipv6",
+          "required": []
+        }
+      ],
+      "description": "Link-local address of the cache. Host modes add it to a `nodelocaldns` dummy interface on every node. Same IP family as `clusterDNSIP`.",
+      "type": "string"
+    },
+    "metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "podMonitor": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a Prometheus Operator PodMonitor. In host modes the metrics then listen on the node IP (`status.hostIP`, which must be of the family of `localIP`) instead of `127.0.0.1`: they are reachable from the node's network, firewall them if the node is public.",
+              "type": "boolean"
+            },
+            "interval": {
+              "description": "Scrape interval (empty: Prometheus default).",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra labels (for example `release: kube-prometheus-stack`).",
+              "required": [],
+              "type": "object"
+            },
+            "metricRelabelings": {
+              "description": "Metric relabelings.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "relabelings": {
+              "description": "Relabelings.",
+              "items": {
+                "required": [],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "scrapeTimeout": {
+              "description": "Scrape timeout (empty: Prometheus default).",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "port": {
+          "description": "Port of the CoreDNS metrics. In host modes it is a port of every node, on `127.0.0.1` unless `podMonitor.enabled`.",
+          "maximum": 65535,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "prometheusRule": {
+          "additionalProperties": false,
+          "properties": {
+            "disabled": {
+              "description": "Alerts to leave out (at most two: disable `prometheusRule` instead). `NodeLocalDNSNotReady` reads kube-state-metrics: without it, it never fires.",
+              "items": {
+                "enum": [
+                  "NodeLocalDNSNotReady",
+                  "NodeLocalDNSSetupErrors",
+                  "NodeLocalDNSServfail"
+                ],
+                "type": "string"
+              },
+              "maxItems": 2,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "enabled": {
+              "description": "Create a Prometheus Operator PrometheusRule (alerts `NodeLocalDNSNotReady`, `NodeLocalDNSSetupErrors`, `NodeLocalDNSServfail`). Needs `podMonitor`: the rules select the `job` label it sets.",
+              "type": "boolean"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra labels (for example `release: kube-prometheus-stack`).",
+              "required": [],
+              "type": "object"
+            },
+            "servfailRatio": {
+              "description": "`NodeLocalDNSServfail` threshold: share of SERVFAIL answers of a cache (5m rate, caches answering at least 0.1 query/s). Cluster DNS or the node's resolvers fail or are unreachable.",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "minReadySeconds": {
+      "description": "Seconds a new cache must be Ready before its old pod stops. In host modes the old pod can answer the new pod's probes (shared port): this delay covers the new pod's startup.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "mode": {
+      "description": "Required. How pods reach the cache, see the README. `iptables`: the cache binds the cluster DNS Service IP on every node (kube-proxy in `iptables` or `nftables` mode, kubelet unchanged; DNS falls back to cluster DNS while the cache is down). `linkLocal`: the cache binds `localIP` only and kubelet `clusterDNS` must point to it (kube-proxy IPVS; no fallback). `cilium`: a `CiliumLocalRedirectPolicy` sends cluster DNS traffic to the node's cache (Cilium kube-proxy replacement; DNS falls back to cluster DNS while the cache is down).",
+      "enum": [
+        "iptables",
+        "linkLocal",
+        "cilium"
+      ],
+      "type": "string"
+    },
+    "nameOverride": {
+      "description": "yaml-language-server: $schema=values.schema.json\nOverride the chart name used in resource names and labels.",
+      "type": "string"
+    },
+    "nodeSelector": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Node selector. Merged with the default `kubernetes.io/os: linux`: set that key to `null` to drop it.",
+      "properties": {
+        "kubernetes.io/os": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "podAnnotations": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Pod annotations.",
+      "required": [],
+      "type": "object"
+    },
+    "podLabels": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Extra pod labels.",
+      "required": [],
+      "type": "object"
+    },
+    "podSecurityContext": {
+      "additionalProperties": true,
+      "description": "Pod security context. Each key set here replaces the mode's default for that key (`null` removes it); lists and maps are not merged. Defaults: seccomp `RuntimeDefault`; host modes `runAsUser: 0`; `cilium` uid/gid 65532, `runAsNonRoot` and `sysctls` `net.ipv4.ip_unprivileged_port_start=0` (keep it when setting `sysctls`: it lets the cache bind port 53).",
+      "required": [],
+      "type": "object"
+    },
+    "priorityClassName": {
+      "description": "Priority class name. `system-node-critical`, as upstream: the cache must not be evicted before the workloads using it.",
+      "type": "string"
+    },
+    "readinessProbe": {
+      "additionalProperties": true,
+      "description": "Readiness probe on the `health` plugin. It gates the rollout and, in `cilium` mode, the redirect.",
+      "properties": {
+        "failureThreshold": {
+          "type": "integer"
+        },
+        "httpGet": {
+          "additionalProperties": true,
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "periodSeconds": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "resources": {
+      "additionalProperties": true,
+      "description": "Resources. No CPU limit on purpose (DNS latency). With a memory limit, `GOMEMLIMIT` is set to 90% of it (the limit must then be an integer quantity: plain, `Ki`, `Mi`, `Gi`, `Ti`, `k`, `M`, `G` or `T`). In `linkLocal` mode an OOM kill is a DNS outage on the node. Like the other maps, `limits` and `requests` merge with these defaults: set a key to `null` to drop it.",
+      "properties": {
+        "limits": {
+          "additionalProperties": true,
+          "properties": {
+            "memory": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "requests": {
+          "additionalProperties": true,
+          "properties": {
+            "cpu": {
+              "type": "string"
+            },
+            "memory": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "restartOnConfigChange": {
+      "description": "Roll the pods when the Corefile changes. False: node-cache reads the new Corefile within about a minute (ConfigMap sync, then the CoreDNS `reload` plugin), without restart nor DNS gap.",
+      "type": "boolean"
+    },
+    "revisionHistoryLimit": {
+      "description": "Old ControllerRevisions to keep.",
+      "type": "integer"
+    },
+    "securityContext": {
+      "additionalProperties": true,
+      "description": "Container security context. Each key set here replaces the mode's default for that key (`null` removes it); lists and maps are not merged (`capabilities` replaces both `drop` and `add`). Defaults: `allowPrivilegeEscalation: false`, `privileged: false`, `capabilities.drop: [ALL]`. Host modes: `capabilities.add` `NET_ADMIN` (interface, iptables), `NET_BIND_SERVICE` (port 53), `NET_RAW` (iptables-legacy), and `readOnlyRootFilesystem: false` (the image's iptables-wrapper relinks binaries). `cilium`: no capability, `readOnlyRootFilesystem: true`.",
+      "required": [],
+      "type": "object"
+    },
+    "startupProbe": {
+      "additionalProperties": true,
+      "description": "Startup probe on the `health` plugin. The chart sets `httpGet.port` to `healthPort` and, in host modes, `httpGet.host` to `localIP` unless given.",
+      "properties": {
+        "failureThreshold": {
+          "type": "integer"
+        },
+        "httpGet": {
+          "additionalProperties": true,
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "periodSeconds": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "terminationGracePeriodSeconds": {
+      "description": "Termination grace period. On SIGTERM CoreDNS stops its servers, then node-cache removes its interface and iptables rules (`iptables` mode only), which is instant.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "tolerations": {
+      "description": "Tolerations. Every taint by default, as upstream: in `linkLocal` mode a node without its cache has no DNS.",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "updateStrategy": {
+      "additionalProperties": false,
+      "properties": {
+        "rollingUpdate": {
+          "additionalProperties": false,
+          "properties": {
+            "maxSurge": {
+              "description": "Nodes where a new cache starts before the old one stops. Both serve the same addresses meanwhile (`SO_REUSEPORT`), so the node keeps its cache. Not both 0.",
+              "required": [],
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "maxUnavailable": {
+              "description": "Nodes whose cache stops before the new one starts (the node then has no cache: no DNS in `linkLocal` mode, cluster DNS otherwise).",
+              "required": [],
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "type": {
+          "description": "DaemonSet update strategy.",
+          "enum": [
+            "RollingUpdate",
+            "OnDelete"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "upstreamService": {
+      "additionalProperties": false,
+      "properties": {
+        "selector": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Labels of the cluster DNS pods. The chart creates a Service `\u003cfullname\u003e-upstream` selecting them: the cache forwards cluster queries to it, since the cluster DNS Service IP is taken by the cache (`iptables`) or redirected back to it (`cilium`).",
+          "minProperties": 1,
+          "properties": {
+            "k8s-app": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "trafficDistribution": {
+          "description": "`trafficDistribution` of the upstream Service. `PreferSameZone` keeps cache misses on cluster DNS pods of the node's zone when some are ready. Empty: omitted.",
+          "enum": [
+            "",
+            "PreferSameZone",
+            "PreferSameNode"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  "required": [
+    "mode"
+  ],
+  "title": "node-local-dns values",
+  "type": "object"
+}

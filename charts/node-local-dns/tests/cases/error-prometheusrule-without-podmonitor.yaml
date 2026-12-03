@@ -1,0 +1,7 @@
+values:
+  mode: linkLocal
+  metrics:
+    prometheusRule:
+      enabled: true
+expect:
+  error: "at '/metrics/podMonitor/enabled'"

@@ -1,0 +1,36 @@
+{{ include "node-local-dns.fullname" . }} runs NodeLocal DNSCache in {{ .Values.mode }} mode on every matching node.
+{{- if ne .Release.Namespace "kube-system" }}
+
+WARNING: namespace {{ .Release.Namespace }} is not kube-system. The cache must run in
+the namespace of the cluster DNS pods and Service (the upstream Service
+selects them{{ if eq .Values.mode "cilium" }}, the CiliumLocalRedirectPolicy matches the Service{{ end }}).
+{{- end }}
+{{- if eq .Values.mode "iptables" }}
+
+The cache answers on {{ .Values.localIP }} and on the cluster DNS IP {{ .Values.clusterDNSIP }}:
+pods use it without any kubelet change. While a node has no running cache,
+its pods resolve through cluster DNS (kube-proxy in iptables or nftables mode).
+{{- else if eq .Values.mode "linkLocal" }}
+
+The cache answers on {{ .Values.localIP }} only. Pods use it once kubelet
+clusterDNS is {{ .Values.localIP }} on every node (new pods only). There is no
+fallback: a node without a running cache has no DNS.
+{{- else }}
+
+Pods use the cache once Cilium runs with kube-proxy replacement and
+localRedirectPolicies.enabled=true: the CiliumLocalRedirectPolicy
+{{ include "node-local-dns.fullname" . }} sends traffic for Service {{ .Values.cilium.clusterDNSService }} to the cache of each node.
+{{- end }}
+{{- if include "node-local-dns.hostMode" . }}
+
+The pods need a namespace that allows privileged pods (host network, NET_ADMIN).
+{{- end }}
+
+Check the caches:
+
+  kubectl -n {{ .Release.Namespace }} get pods -l {{ include "node-local-dns.selectorLabels" . | replace ": " "=" | replace "\n" "," }} -o wide
+{{- if and (include "node-local-dns.hostMode" .) .Values.metrics.podMonitor.enabled }}
+
+metrics.podMonitor.enabled: the metrics listen on the node IP, port {{ .Values.metrics.port }}.
+Firewall that port if the nodes are reachable from untrusted networks.
+{{- end }}

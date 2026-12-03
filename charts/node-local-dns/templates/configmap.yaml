@@ -1,0 +1,11 @@
+{{- include "node-local-dns.validate" . }}
+apiVersion: v1
+data:
+  Corefile.base: |
+    {{- include "node-local-dns.corefile" . | trim | nindent 4 }}
+kind: ConfigMap
+metadata:
+  labels:
+    {{- include "node-local-dns.labels" . | nindent 4 }}
+  name: {{ include "node-local-dns.fullname" . }}
+  namespace: {{ .Release.Namespace }}

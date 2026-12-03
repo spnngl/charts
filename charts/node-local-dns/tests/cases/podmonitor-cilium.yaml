@@ -1,0 +1,5 @@
+values:
+  mode: cilium
+  metrics:
+    podMonitor:
+      enabled: true

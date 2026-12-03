@@ -1,0 +1,5 @@
+# 56 characters: truncated to 54, the upstream Service name stays within 63.
+values:
+  mode: iptables
+  clusterDNSIP: 10.96.0.10
+  fullnameOverride: node-local-dns-with-a-very-long-name-for-truncation-test

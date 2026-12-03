@@ -1,0 +1,10 @@
+values:
+  mode: iptables
+  clusterDNSIP: 10.96.0.10
+  metrics:
+    podMonitor:
+      enabled: true
+    prometheusRule:
+      enabled: true
+      disabled: [NodeLocalDNSServfail]
+      servfailRatio: 0.2

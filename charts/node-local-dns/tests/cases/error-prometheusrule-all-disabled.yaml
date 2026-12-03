@@ -1,0 +1,10 @@
+values:
+  mode: linkLocal
+  metrics:
+    podMonitor:
+      enabled: true
+    prometheusRule:
+      enabled: true
+      disabled: [NodeLocalDNSNotReady, NodeLocalDNSSetupErrors, NodeLocalDNSServfail]
+expect:
+  error: "at '/metrics/prometheusRule/disabled'"

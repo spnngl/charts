@@ -1,0 +1,7 @@
+values:
+  mode: iptables
+  localIP: fd00::a
+  clusterDNSIP: fd00:10:96::a
+  metrics:
+    podMonitor:
+      enabled: true

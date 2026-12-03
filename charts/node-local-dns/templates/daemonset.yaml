@@ -1,0 +1,180 @@
+{{- $memLimit := dig "limits" "memory" "" .Values.resources }}
+{{- $hostMode := include "node-local-dns.hostMode" . }}
+{{- $podAnnotations := dict }}
+{{- if .Values.restartOnConfigChange }}
+{{- $_ := set $podAnnotations "checksum/config" (include (print $.Template.BasePath "/configmap.yaml") . | sha256sum) }}
+{{- end }}
+{{- if eq .Values.mode "cilium" }}
+{{- /* Cilium docs: no connection tracking on the cache's DNS port. */}}
+{{- $_ := set $podAnnotations "policy.cilium.io/no-track-port" "53" }}
+{{- end }}
+{{- $lint := dict
+  "dnsconfig-options" "dnsPolicy Default: the cache resolves through the node's resolvers, never through cluster DNS (itself)."
+  "no-node-affinity" "The OS constraint is in nodeSelector, which the check does not read; a nodeAffinity would be replaced by a user affinity override." }}
+{{- if ne .Values.updateStrategy.type "RollingUpdate" }}
+{{- $_ := set $lint "no-rolling-update-strategy" "updateStrategy.type is a user choice." }}
+{{- end }}
+{{- if $hostMode }}
+{{- $probe := "The probes target the health port on the host network: a declared port would become a hostPort, which forbids a surging pod on the node." }}
+{{- $_ := set $lint "drop-net-raw-capability" "iptables-legacy opens a raw socket to read and write the rules." }}
+{{- $_ := set $lint "host-network" "The cache adds an interface and iptables rules on the node and listens on it: it must run in the host network namespace." }}
+{{- $_ := set $lint "liveness-port" $probe }}
+{{- $_ := set $lint "no-read-only-root-fs" "The image's iptables-wrapper relinks the iptables binaries on first use: every iptables call fails on a read-only root filesystem." }}
+{{- $_ := set $lint "non-isolated-pod" "A host-network pod is not subject to NetworkPolicy." }}
+{{- $_ := set $lint "readiness-port" $probe }}
+{{- $_ := set $lint "run-as-non-root" "Kubernetes has no ambient capabilities: only root holds NET_ADMIN, needed to add the interface and the iptables rules." }}
+{{- $_ := set $lint "startup-port" $probe }}
+{{- else }}
+{{- $_ := set $lint "non-isolated-pod" "The cache answers every pod of its node: which ones may query it is the user's NetworkPolicy." }}
+{{- $_ := set $lint "privileged-ports" "DNS is port 53: the pod binds it unprivileged through net.ipv4.ip_unprivileged_port_start." }}
+{{- $_ := set $lint "unsafe-sysctls" "net.ipv4.ip_unprivileged_port_start is a safe sysctl since Kubernetes 1.22." }}
+{{- end }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  annotations:
+    {{- range $check, $reason := $lint }}
+    ignore-check.kube-linter.io/{{ $check }}: {{ $reason | quote }}
+    {{- end }}
+  labels:
+    {{- include "node-local-dns.labels" . | nindent 4 }}
+  name: {{ include "node-local-dns.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  minReadySeconds: {{ .Values.minReadySeconds }}
+  revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
+  selector:
+    matchLabels:
+      {{- include "node-local-dns.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with merge $podAnnotations (deepCopy .Values.podAnnotations) }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- toYaml (merge (include "node-local-dns.labels" . | fromYaml) (deepCopy .Values.podLabels)) | nindent 8 }}
+    spec:
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            {{- include "node-local-dns.args" . | nindent 12 }}
+          {{- if or $memLimit (and $hostMode .Values.metrics.podMonitor.enabled) .Values.extraEnv }}
+          env:
+            {{- if $memLimit }}
+            - name: GOMEMLIMIT
+              value: {{ include "node-local-dns.goMemLimit" $memLimit | quote }}
+            {{- end }}
+            {{- if and $hostMode .Values.metrics.podMonitor.enabled }}
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
+          image: {{ include "node-local-dns.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          livenessProbe:
+            {{- include "node-local-dns.probe" (dict "probe" .Values.livenessProbe "root" .) | nindent 12 }}
+          name: node-cache
+          {{- if not $hostMode }}
+          {{- /* Pod network only: in host modes a declared port becomes a
+          hostPort, which forbids a surging pod on the same node. */}}
+          ports:
+            - containerPort: 53
+              name: dns
+              protocol: UDP
+            - containerPort: 53
+              name: dns-tcp
+              protocol: TCP
+            - containerPort: {{ .Values.healthPort }}
+              name: health
+              protocol: TCP
+            - containerPort: {{ .Values.metrics.port }}
+              name: metrics
+              protocol: TCP
+          {{- end }}
+          readinessProbe:
+            {{- include "node-local-dns.probe" (dict "probe" .Values.readinessProbe "root" .) | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- include "node-local-dns.securityContext" . | nindent 12 }}
+          startupProbe:
+            {{- include "node-local-dns.probe" (dict "probe" .Values.startupProbe "root" .) | nindent 12 }}
+          terminationMessagePolicy: FallbackToLogsOnError
+          volumeMounts:
+            - mountPath: /etc/coredns
+              name: config
+              readOnly: true
+            - mountPath: /run/node-cache
+              name: run
+            {{- if $hostMode }}
+            - mountPath: /run/xtables.lock
+              name: xtables-lock
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      {{- /* Resolve through the node's resolvers, never through cluster DNS
+      (the cache itself). */}}
+      dnsPolicy: Default
+      {{- /* node-cache reads the upstream Service IP from its service-link
+      env only. */}}
+      enableServiceLinks: true
+      {{- if $hostMode }}
+      hostNetwork: true
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      restartPolicy: Always
+      securityContext:
+        {{- include "node-local-dns.podSecurityContext" . | nindent 8 }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - configMap:
+            name: {{ include "node-local-dns.fullname" . }}
+          name: config
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+          name: run
+        {{- if $hostMode }}
+        - hostPath:
+            path: /run/xtables.lock
+            type: FileOrCreate
+          name: xtables-lock
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+  updateStrategy:
+    {{- if eq .Values.updateStrategy.type "RollingUpdate" }}
+    rollingUpdate:
+      maxSurge: {{ .Values.updateStrategy.rollingUpdate.maxSurge }}
+      maxUnavailable: {{ .Values.updateStrategy.rollingUpdate.maxUnavailable }}
+    type: RollingUpdate
+    {{- else }}
+    type: {{ .Values.updateStrategy.type }}
+    {{- end }}
