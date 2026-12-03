@@ -1,0 +1,4 @@
+values:
+  fullnameOverride: a-very-long-release-name-for-buildkit-that-overflows-x
+expect:
+  error: at most 52 characters

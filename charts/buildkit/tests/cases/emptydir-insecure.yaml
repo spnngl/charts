@@ -1,0 +1,17 @@
+values:
+  tls:
+    mode: insecure
+  persistence:
+    type: emptyDir
+    emptyDir:
+      sizeLimit: 60Gi
+  config:
+    worker:
+      oci:
+        maxUsedSpace: 50GB
+  networkPolicy:
+    egress:
+      enabled: true
+      to:
+      - ipBlock:
+          cidr: 0.0.0.0/0

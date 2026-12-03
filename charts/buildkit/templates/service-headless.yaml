@@ -1,0 +1,19 @@
+{{- if eq (include "buildkit.kind" .) "StatefulSet" }}
+{{- /* Stable per-pod names (<pod>.<fullname>-headless) for clients that hash builds on pods to keep caches warm. */}}
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    {{- include "buildkit.labels" . | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}-headless
+  namespace: {{ .Release.Namespace }}
+spec:
+  clusterIP: None
+  ports:
+    - name: grpc
+      port: {{ .Values.service.port }}
+      protocol: TCP
+      targetPort: grpc
+  selector:
+    {{- include "buildkit.selectorLabels" . | nindent 4 }}
+{{- end }}

@@ -1,0 +1,6 @@
+values:
+  opentelemetry:
+    metrics:
+      enabled: true
+expect:
+  error: at '/opentelemetry/exporter/endpoint'

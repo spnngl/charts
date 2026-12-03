@@ -1,0 +1,1403 @@
+---
+# Source: buildkit/templates/configmap.yaml
+apiVersion: v1
+data:
+  buildkitd.toml: |
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+---
+# Source: buildkit/templates/dashboard-configmap.yaml
+apiVersion: v1
+data:
+  buildkit.json: |
+    {
+      "annotations": {
+        "list": []
+      },
+      "description": "BuildKit daemons deployed by the buildkit chart: builds, cache, gRPC, resources.",
+      "editable": true,
+      "graphTooltip": 1,
+      "links": [],
+      "panels": [
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 0
+          },
+          "id": 1,
+          "panels": [],
+          "title": "Builds",
+          "type": "row"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Finished builds per second by status.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 1
+          },
+          "id": 2,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (status) (rate(buildkit_builds_total{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval]))",
+              "legendFormat": "{{status}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Builds",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Failed builds per second by gRPC error code. Canceled: the client gave up.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 1
+          },
+          "id": 3,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (error_code) (rate(buildkit_builds_total{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\", status=\"failure\"}[$__rate_interval]))",
+              "legendFormat": "{{error_code}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Failed builds by error code",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Quantiles of the build duration (native histogram).",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 1
+          },
+          "id": 4,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.5, sum(rate(buildkit_build_duration_seconds{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval])))",
+              "legendFormat": "p50",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.95, sum(rate(buildkit_build_duration_seconds{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval])))",
+              "legendFormat": "p95",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.99, sum(rate(buildkit_build_duration_seconds{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval])))",
+              "legendFormat": "p99",
+              "refId": "C"
+            }
+          ],
+          "title": "Build duration",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Share of build steps served from the cache.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 9
+          },
+          "id": 5,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum(rate(buildkit_builds_steps_total{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\", kind=\"cached\"}[$__rate_interval])) / sum(rate(buildkit_builds_steps_total{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\", kind=\"total\"}[$__rate_interval]))",
+              "legendFormat": "cached",
+              "refId": "A"
+            }
+          ],
+          "title": "Cache hit ratio",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Build steps per second by kind.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ops"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 9
+          },
+          "id": 6,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (kind) (rate(buildkit_builds_steps_total{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval]))",
+              "legendFormat": "{{kind}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Build steps",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Finished builds per second by pod: how evenly clients spread builds.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 9
+          },
+          "id": 7,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (pod) (rate(buildkit_builds_total{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval]))",
+              "legendFormat": "{{pod}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Builds per pod",
+          "type": "timeseries"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 17
+          },
+          "id": 8,
+          "panels": [],
+          "title": "gRPC",
+          "type": "row"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "gRPC calls per second by method and status code.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 18
+          },
+          "id": 9,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (rpc_method, rpc_response_status_code) (rate(rpc_server_call_duration_seconds_count{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval]))",
+              "legendFormat": "{{rpc_method}} {{rpc_response_status_code}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Requests",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "p95 gRPC call duration by method. Session and Solve last as long as builds.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 18
+          },
+          "id": 10,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le, rpc_method) (rate(rpc_server_call_duration_seconds_bucket{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}[$__rate_interval])))",
+              "legendFormat": "{{rpc_method}}",
+              "refId": "A"
+            }
+          ],
+          "title": "p95 latency",
+          "type": "timeseries"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 26
+          },
+          "id": 11,
+          "panels": [],
+          "title": "Resources",
+          "type": "row"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "CPU used by buildkitd and the builds it runs, per pod.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 27
+          },
+          "id": 12,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"$namespace\", pod=~\"$pod\", container=\"buildkitd\"}[$__rate_interval]))",
+              "legendFormat": "{{pod}}",
+              "refId": "A"
+            }
+          ],
+          "title": "CPU",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Working set of buildkitd and its builds per pod, against the limit.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 27
+          },
+          "id": 13,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"$namespace\", pod=~\"$pod\", container=\"buildkitd\"})",
+              "legendFormat": "{{pod}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "max by (pod) (kube_pod_container_resource_limits{namespace=\"$namespace\", pod=~\"$pod\", container=\"buildkitd\", resource=\"memory\"})",
+              "legendFormat": "{{pod}} limit",
+              "refId": "B"
+            }
+          ],
+          "title": "Memory",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Free share of the cache PersistentVolumes (PVC persistence only).",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 27
+          },
+          "id": 14,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "kubelet_volume_stats_available_bytes{namespace=\"$namespace\"} / kubelet_volume_stats_capacity_bytes{namespace=\"$namespace\"} * on (namespace, persistentvolumeclaim) group_left() max by (namespace, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info{namespace=\"$namespace\", pod=~\"$pod\"})",
+              "legendFormat": "{{persistentvolumeclaim}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Cache volume free",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Heap in use by buildkitd, against GOMEMLIMIT.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 0,
+            "y": 35
+          },
+          "id": 15,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "go_memstats_heap_inuse_bytes{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}",
+              "legendFormat": "{{pod}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "go_gc_gomemlimit_bytes{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}",
+              "legendFormat": "{{pod}} GOMEMLIMIT",
+              "refId": "B"
+            }
+          ],
+          "title": "Go heap",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Goroutines of buildkitd.",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 8,
+            "y": 35
+          },
+          "id": 16,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "go_goroutines{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"}",
+              "legendFormat": "{{pod}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Goroutines",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Size and reclaimable bytes of the bbolt databases (compaction).",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 8,
+            "x": 16,
+            "y": 35
+          },
+          "id": 17,
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (pod, database_path) (buildkit_compaction_database_size_bytes{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"})",
+              "legendFormat": "{{pod}} {{database_path}}",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "sum by (pod, database_path) (buildkit_compaction_database_reclaimable_bytes{namespace=\"$namespace\", job=~\"$job\", pod=~\"$pod\"})",
+              "legendFormat": "{{pod}} {{database_path}} reclaimable",
+              "refId": "B"
+            }
+          ],
+          "title": "Metadata databases",
+          "type": "timeseries"
+        }
+      ],
+      "refresh": "1m",
+      "schemaVersion": 41,
+      "tags": [
+        "buildkit"
+      ],
+      "templating": {
+        "list": [
+          {
+            "current": {},
+            "name": "datasource",
+            "label": "Data source",
+            "query": "prometheus",
+            "refresh": 1,
+            "type": "datasource"
+          },
+          {
+            "current": {},
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "definition": "label_values(buildkit_compaction_pending_duration_seconds, namespace)",
+            "includeAll": false,
+            "multi": false,
+            "name": "namespace",
+            "query": {
+              "qryType": 1,
+              "query": "label_values(buildkit_compaction_pending_duration_seconds, namespace)",
+              "refId": "PrometheusVariableQueryEditor-VariableQuery"
+            },
+            "refresh": 2,
+            "regex": "",
+            "sort": 1,
+            "type": "query"
+          },
+          {
+            "current": {},
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "definition": "label_values(buildkit_compaction_pending_duration_seconds{namespace=\"$namespace\"}, job)",
+            "includeAll": true,
+            "multi": true,
+            "name": "job",
+            "query": {
+              "qryType": 1,
+              "query": "label_values(buildkit_compaction_pending_duration_seconds{namespace=\"$namespace\"}, job)",
+              "refId": "PrometheusVariableQueryEditor-VariableQuery"
+            },
+            "refresh": 2,
+            "regex": "",
+            "sort": 1,
+            "type": "query"
+          },
+          {
+            "current": {},
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${datasource}"
+            },
+            "definition": "label_values(buildkit_compaction_pending_duration_seconds{namespace=\"$namespace\", job=~\"$job\"}, pod)",
+            "includeAll": true,
+            "multi": true,
+            "name": "pod",
+            "query": {
+              "qryType": 1,
+              "query": "label_values(buildkit_compaction_pending_duration_seconds{namespace=\"$namespace\", job=~\"$job\"}, pod)",
+              "refId": "PrometheusVariableQueryEditor-VariableQuery"
+            },
+            "refresh": 2,
+            "regex": "",
+            "sort": 1,
+            "type": "query"
+          }
+        ]
+      },
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "timezone": "browser",
+      "title": "BuildKit",
+      "uid": "buildkit",
+      "version": 1
+    }
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: 0.0.0
+    grafana_dashboard: "1"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit-dashboard
+  namespace: buildkit
+---
+# Source: buildkit/templates/networkpolicy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  ingress:
+    - from:
+      - podSelector: {}
+      ports:
+      - port: 1234
+        protocol: TCP
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
+      ports:
+      - port: 6060
+        protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: buildkit
+      app.kubernetes.io/name: buildkit
+  policyTypes:
+    - Ingress
+---
+# Source: buildkit/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: buildkit
+      app.kubernetes.io/name: buildkit
+  unhealthyPodEvictionPolicy: AlwaysAllow
+---
+# Source: buildkit/templates/prometheusrule.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  groups:
+    - name: buildkit
+      rules:
+        - alert: BuildkitDown
+          annotations:
+            description: "{{ $value }} of 2 buildkitd pods of buildkit/buildkit are up for 5 minutes: pods down or Pending, or a NetworkPolicy blocks the debug port."
+            summary: buildkitd pods are down.
+          expr: "(count(up{job=\"buildkit-metrics\", namespace=\"buildkit\"} == 1) or vector(0)) < 2"
+          for: 5m
+          labels:
+            namespace: buildkit
+            severity: critical
+        - alert: BuildkitBuildFailureRateHigh
+          annotations:
+            description: "{{ $value | humanizePercentage }} of the builds run by buildkit/buildkit over 30 minutes failed (cancellations left out): check the build logs and buildkitd's."
+            summary: Many BuildKit builds fail.
+          expr: "sum(rate(buildkit_builds_total{job=\"buildkit-metrics\", namespace=\"buildkit\", status=\"failure\", error_code!=\"Canceled\"}[30m])) / sum(rate(buildkit_builds_total{job=\"buildkit-metrics\", namespace=\"buildkit\", error_code!=\"Canceled\"}[30m])) > 0.2"
+          for: 15m
+          labels:
+            severity: warning
+        - alert: BuildkitBuildDurationHigh
+          annotations:
+            description: "The p95 duration of successful builds on buildkit/buildkit over 30 minutes is {{ $value | humanizeDuration }}: cache misses, a slow registry or saturated pods."
+            summary: BuildKit builds are slow.
+          expr: "histogram_quantile(0.95, sum(rate(buildkit_build_duration_seconds{job=\"buildkit-metrics\", namespace=\"buildkit\", status=\"success\"}[30m]))) > 1800"
+          for: 30m
+          labels:
+            severity: warning
+        - alert: BuildkitCacheVolumeFillingUp
+          annotations:
+            description: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free: buildkitd GC is not keeping up. Lower config.worker.oci.maxUsedSpace or grow the volume."
+            summary: A BuildKit cache volume is filling up.
+          expr: "kubelet_volume_stats_available_bytes{namespace=\"buildkit\", persistentvolumeclaim=~\"state-buildkit-[0-9]+\"} / kubelet_volume_stats_capacity_bytes{namespace=\"buildkit\", persistentvolumeclaim=~\"state-buildkit-[0-9]+\"} < 0.1"
+          for: 30m
+          labels:
+            severity: warning
+        - alert: BuildkitPodRestarting
+          annotations:
+            description: "buildkitd in {{ $labels.namespace }}/{{ $labels.pod }} restarted {{ $value }} times in the last hour, killing the builds it ran (often an OOM kill: builds share its memory limit)."
+            summary: buildkitd keeps restarting.
+          expr: "increase(kube_pod_container_status_restarts_total{namespace=\"buildkit\", pod=~\"buildkit-[0-9]+\", container=\"buildkitd\"}[1h]) > 2"
+          labels:
+            severity: warning
+---
+# Source: buildkit/templates/service-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit-headless
+  namespace: buildkit
+spec:
+  clusterIP: None
+  ports:
+    - name: grpc
+      port: 1234
+      protocol: TCP
+      targetPort: grpc
+  selector:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/name: buildkit
+---
+# Source: buildkit/templates/service-metrics.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit-metrics
+  namespace: buildkit
+spec:
+  ports:
+    - name: debug
+      port: 6060
+      protocol: TCP
+      targetPort: debug
+  selector:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/name: buildkit
+  type: ClusterIP
+---
+# Source: buildkit/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  ports:
+    - name: grpc
+      port: 1234
+      protocol: TCP
+      targetPort: grpc
+  selector:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/name: buildkit
+  type: ClusterIP
+---
+# Source: buildkit/templates/serviceaccount.yaml
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+---
+# Source: buildkit/templates/servicemonitor.yaml
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: buildkit-0.0.0
+    release: prometheus
+  name: buildkit
+  namespace: buildkit
+spec:
+  endpoints:
+    - interval: 30s
+      path: /metrics
+      port: debug
+  namespaceSelector:
+    matchNames:
+      - buildkit
+  scrapeNativeHistograms: true
+  scrapeProtocols:
+    - PrometheusProto
+    - OpenMetricsText1.0.0
+    - PrometheusText0.0.4
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: buildkit
+      app.kubernetes.io/name: buildkit
+---
+# Source: buildkit/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    ignore-check.kube-linter.io/no-liveness-probe: "One-shot hook pod that exits within seconds."
+    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read."
+    ignore-check.kube-linter.io/no-readiness-probe: "One-shot hook pod that exits within seconds."
+    ignore-check.kube-linter.io/non-isolated-pod: "Short-lived test pod that only dials the gRPC Service."
+    ignore-check.kube-linter.io/restart-policy: "Never makes a failing helm test fail fast instead of retrying until the timeout."
+  labels:
+    app.kubernetes.io/component: test
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit-test
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit-test-connection
+  namespace: buildkit
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - command:
+        - nc
+        - -z
+        - -w
+        - "5"
+        - "buildkit"
+        - "1234"
+      image: "ghcr.io/spnngl/images/buildkit:0.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      imagePullPolicy: IfNotPresent
+      name: connection
+      resources:
+        limits:
+          memory: 32Mi
+        requests:
+          cpu: 10m
+          memory: 32Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+        readOnlyRootFilesystem: true
+  dnsConfig:
+    options:
+    - name: ndots
+      value: "2"
+  enableServiceLinks: false
+  nodeSelector:
+    kubernetes.io/os: linux
+  restartPolicy: Never
+  securityContext:
+    runAsGroup: 65532
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
+---
+# Source: buildkit/templates/vpa.yaml
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  resourcePolicy:
+    containerPolicies:
+      - containerName: buildkitd
+        controlledResources:
+        - cpu
+        - memory
+        controlledValues: RequestsOnly
+  targetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: buildkit
+  updatePolicy:
+    updateMode: "Off"
+---
+# Source: buildkit/templates/workload.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    ignore-check.kube-linter.io/env-value-from: "Secret and ConfigMap references come from opentelemetry.exporter.headersSecret or extraEnv; the OTEL SDK reads OTLP headers from env only."
+    ignore-check.kube-linter.io/minimum-three-replicas: "Each replica keeps its own build cache: more replicas mean colder caches, so the count is a user choice."
+    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read; a nodeAffinity would be replaced by a user affinity override."
+    ignore-check.kube-linter.io/privilege-escalation-container: "The setuid newuidmap and newgidmap write the id maps of the user namespace rootless BuildKit runs in."
+    ignore-check.kube-linter.io/read-secret-from-env-var: "Secret references come from opentelemetry.exporter.headersSecret (the OTEL SDK reads OTLP headers from env only) or extraEnv."
+  labels:
+    app.kubernetes.io/instance: buildkit
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: buildkit
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: buildkit-0.0.0
+  name: buildkit
+  namespace: buildkit
+spec:
+  minReadySeconds: 10
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: Parallel
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: buildkit
+      app.kubernetes.io/name: buildkit
+  serviceName: buildkit-headless
+  template:
+    metadata:
+      annotations:
+        checksum/config: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+        profiles.grafana.com/cpu.port_name: debug
+        profiles.grafana.com/cpu.scrape: "true"
+        profiles.grafana.com/goroutine.port_name: debug
+        profiles.grafana.com/goroutine.scrape: "true"
+        profiles.grafana.com/memory.port_name: debug
+        profiles.grafana.com/memory.scrape: "true"
+      labels:
+        app.kubernetes.io/instance: buildkit
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: buildkit
+        app.kubernetes.io/version: 0.0.0
+        helm.sh/chart: buildkit-0.0.0
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/instance: buildkit
+                  app.kubernetes.io/name: buildkit
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --addr
+            - unix:///run/user/65532/buildkit/buildkitd.sock
+            - --addr
+            - tcp://0.0.0.0:1234
+            - --tlscacert
+            - /etc/buildkit/tls/ca.crt
+            - --tlscert
+            - /etc/buildkit/tls/tls.crt
+            - --tlskey
+            - /etc/buildkit/tls/tls.key
+            - --config
+            - /etc/buildkit/config/buildkitd.toml
+            - --debugaddr
+            - 0.0.0.0:6060
+            - --log-format
+            - json
+            - --log-level
+            - info
+            - --oci-worker-no-process-sandbox
+          env:
+            - name: GOMEMLIMIT
+              value: 2147483648B
+            - name: K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: K8S_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: OTEL_SERVICE_NAME
+              value: buildkit
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: k8s.namespace.name=$(K8S_NAMESPACE),k8s.node.name=$(K8S_NODE_NAME),k8s.pod.name=$(K8S_POD_NAME),deployment.environment.name=ci
+            - name: OTEL_IGNORE_ERROR
+              value: "true"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://alloy.monitoring.svc:4317
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: grpc
+            - name: OTEL_EXPORTER_OTLP_INSECURE
+              value: "true"
+            - name: OTEL_EXPORTER_OTLP_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  key: headers
+                  name: otlp-headers
+            - name: OTEL_TRACES_EXPORTER
+              value: otlp
+            - name: OTEL_METRICS_EXPORTER
+              value: otlp
+            - name: OTEL_METRIC_EXPORT_INTERVAL
+              value: "60000"
+          image: "ghcr.io/spnngl/images/buildkit:0.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            exec:
+              command:
+              - env
+              - OTEL_TRACES_EXPORTER=none
+              - OTEL_TRACES_SAMPLER=always_off
+              - OTEL_METRICS_EXPORTER=none
+              - buildctl
+              - --addr
+              - unix:///run/user/65532/buildkit/buildkitd.sock
+              - debug
+              - workers
+            failureThreshold: 6
+            periodSeconds: 30
+            timeoutSeconds: 10
+          name: buildkitd
+          ports:
+            - containerPort: 6060
+              name: debug
+              protocol: TCP
+            - containerPort: 1234
+              name: grpc
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+              - env
+              - OTEL_TRACES_EXPORTER=none
+              - OTEL_TRACES_SAMPLER=always_off
+              - OTEL_METRICS_EXPORTER=none
+              - buildctl
+              - --addr
+              - unix:///run/user/65532/buildkit/buildkitd.sock
+              - debug
+              - workers
+            failureThreshold: 3
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: 4Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: true
+            appArmorProfile:
+              type: Unconfined
+            capabilities:
+              add:
+              - SETGID
+              - SETUID
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: Unconfined
+          startupProbe:
+            exec:
+              command:
+              - env
+              - OTEL_TRACES_EXPORTER=none
+              - OTEL_TRACES_SAMPLER=always_off
+              - OTEL_METRICS_EXPORTER=none
+              - buildctl
+              - --addr
+              - unix:///run/user/65532/buildkit/buildkitd.sock
+              - debug
+              - workers
+            failureThreshold: 60
+            periodSeconds: 2
+            timeoutSeconds: 5
+          terminationMessagePolicy: FallbackToLogsOnError
+          volumeMounts:
+            - mountPath: /etc/buildkit/config
+              name: config
+              readOnly: true
+            - mountPath: /run/user/65532
+              name: run
+            - mountPath: /var/lib/buildkit
+              name: state
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /etc/buildkit/tls
+              name: tls
+              readOnly: true
+      dnsConfig:
+        options:
+        - name: ndots
+          value: "2"
+      enableServiceLinks: false
+      hostUsers: true
+      nodeSelector:
+        kubernetes.io/os: linux
+      restartPolicy: Always
+      securityContext:
+        appArmorProfile:
+          type: Unconfined
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: Unconfined
+      serviceAccountName: buildkit
+      terminationGracePeriodSeconds: 600
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: buildkit
+              app.kubernetes.io/name: buildkit
+          maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+      volumes:
+        - configMap:
+            name: buildkit
+          name: config
+        - emptyDir:
+            medium: Memory
+          name: run
+        - emptyDir: {}
+          name: tmp
+        - name: tls
+          secret:
+            defaultMode: 288 # 0440
+            secretName: buildkit
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+    - metadata:
+        name: state
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 50Gi

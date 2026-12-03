@@ -1,0 +1,14 @@
+values:
+  metrics:
+    serviceMonitor:
+      enabled: true
+    prometheusRule:
+      enabled: true
+      disabled:
+      - BuildkitDown
+      - BuildkitBuildFailureRateHigh
+      - BuildkitBuildDurationHigh
+      - BuildkitCacheVolumeFillingUp
+      - BuildkitPodRestarting
+expect:
+  error: at '/metrics/prometheusRule/disabled'

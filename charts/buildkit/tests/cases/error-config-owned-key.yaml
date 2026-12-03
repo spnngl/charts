@@ -1,0 +1,7 @@
+values:
+  config:
+    grpc:
+      address:
+      - tcp://0.0.0.0:1
+expect:
+  error: invalid propertyName 'grpc'

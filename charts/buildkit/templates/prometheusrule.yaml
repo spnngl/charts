@@ -1,0 +1,91 @@
+{{- /*
+The alert rules, at column 0. Empty when every rule that applies is
+disabled: the PrometheusRule is then left out (an empty `rules` is invalid).
+*/}}
+{{- define "buildkit.alertRules" -}}
+{{- $m := .Values.metrics.prometheusRule }}
+{{- $fullname := include "buildkit.fullname" . }}
+{{- $ns := .Release.Namespace }}
+{{- /* job label set by the Prometheus Operator: Service name (ServiceMonitor) or <namespace>/<name> (PodMonitor). */}}
+{{- $job := ternary (printf "%s-metrics" $fullname) (printf "%s/%s" $ns $fullname) .Values.metrics.serviceMonitor.enabled }}
+{{- $sel := printf "job=%q, namespace=%q" $job $ns }}
+{{- $kind := include "buildkit.kind" . }}
+{{- $pods := ternary (printf "%s-[0-9]+" $fullname) (printf "%s-[a-z0-9]+-[a-z0-9]+" $fullname) (eq $kind "StatefulSet") }}
+{{- $pvc := "" }}
+{{- if eq .Values.persistence.type "volumeClaimTemplate" }}
+{{- $pvc = printf "persistentvolumeclaim=~%q" (printf "state-%s-[0-9]+" $fullname) }}
+{{- else if eq .Values.persistence.type "existingClaim" }}
+{{- $pvc = printf "persistentvolumeclaim=%q" .Values.persistence.existingClaim.name }}
+{{- end }}
+{{- /* Counts the pods up against replicaCount: a pod Pending or gone has no `up` series to be 0. */}}
+{{- if and (not (has "BuildkitDown" $m.disabled)) (gt (int .Values.replicaCount) 0) }}
+- alert: BuildkitDown
+  annotations:
+    description: {{ printf "%s of %d buildkitd pods of %s/%s are up for 5 minutes: pods down or Pending, or a NetworkPolicy blocks the debug port." "{{ $value }}" (int .Values.replicaCount) $ns $fullname | quote }}
+    summary: buildkitd pods are down.
+  expr: {{ printf "(count(up{%s} == 1) or vector(0)) < %d" $sel (int .Values.replicaCount) | quote }}
+  for: 5m
+  labels:
+    namespace: {{ $ns }}
+    severity: critical
+{{- end }}
+{{- if not (has "BuildkitBuildFailureRateHigh" $m.disabled) }}
+- alert: BuildkitBuildFailureRateHigh
+  annotations:
+    description: {{ printf "%s of the builds run by %s/%s over 30 minutes failed (cancellations left out): check the build logs and buildkitd's." "{{ $value | humanizePercentage }}" $ns $fullname | quote }}
+    summary: Many BuildKit builds fail.
+  {{- /* Canceled builds are client choices (CI superseded a job), neither failures nor successes. */}}
+  expr: {{ printf "sum(rate(buildkit_builds_total{%s, status=\"failure\", error_code!=\"Canceled\"}[30m])) / sum(rate(buildkit_builds_total{%s, error_code!=\"Canceled\"}[30m])) > %v" $sel $sel $m.buildFailureRatio | quote }}
+  for: 15m
+  labels:
+    severity: warning
+{{- end }}
+{{- if not (has "BuildkitBuildDurationHigh" $m.disabled) }}
+- alert: BuildkitBuildDurationHigh
+  annotations:
+    description: {{ printf "The p95 duration of successful builds on %s/%s over 30 minutes is %s: cache misses, a slow registry or saturated pods." $ns $fullname "{{ $value | humanizeDuration }}" | quote }}
+    summary: BuildKit builds are slow.
+  {{- /* A native histogram: no le label to aggregate by. */}}
+  expr: {{ printf "histogram_quantile(0.95, sum(rate(buildkit_build_duration_seconds{%s, status=\"success\"}[30m]))) > %v" $sel $m.buildDurationP95Seconds | quote }}
+  for: 30m
+  labels:
+    severity: warning
+{{- end }}
+{{- if and $pvc (not (has "BuildkitCacheVolumeFillingUp" $m.disabled)) }}
+- alert: BuildkitCacheVolumeFillingUp
+  annotations:
+    description: {{ printf "PVC %s has %s free: buildkitd GC is not keeping up. Lower config.worker.oci.maxUsedSpace or grow the volume." "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}" "{{ $value | humanizePercentage }}" | quote }}
+    summary: A BuildKit cache volume is filling up.
+  expr: {{ printf "kubelet_volume_stats_available_bytes{namespace=%q, %s} / kubelet_volume_stats_capacity_bytes{namespace=%q, %s} < %v" $ns $pvc $ns $pvc $m.cacheVolumeFreeRatio | quote }}
+  for: 30m
+  labels:
+    severity: warning
+{{- end }}
+{{- if not (has "BuildkitPodRestarting" $m.disabled) }}
+- alert: BuildkitPodRestarting
+  annotations:
+    description: {{ printf "buildkitd in %s restarted %s times in the last hour, killing the builds it ran (often an OOM kill: builds share its memory limit)." "{{ $labels.namespace }}/{{ $labels.pod }}" "{{ $value }}" | quote }}
+    summary: buildkitd keeps restarting.
+  expr: {{ printf "increase(kube_pod_container_status_restarts_total{namespace=%q, pod=~%q, container=\"buildkitd\"}[1h]) > 2" $ns $pods | quote }}
+  labels:
+    severity: warning
+{{- end }}
+{{- end }}
+
+{{- if .Values.metrics.prometheusRule.enabled }}
+{{- $rules := include "buildkit.alertRules" . | trim }}
+{{- if $rules }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    {{- toYaml (merge (include "buildkit.labels" . | fromYaml) (deepCopy .Values.metrics.prometheusRule.labels)) | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  groups:
+    - name: {{ include "buildkit.fullname" . }}
+      rules:
+        {{- $rules | nindent 8 }}
+{{- end }}
+{{- end }}

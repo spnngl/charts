@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://json.schemastore.org/chart.json
+apiVersion: v2
+name: buildkit
+description: Rootless BuildKit daemon (buildkitd) with mTLS, a local cache volume and every observability signal it offers
+type: application
+version: 0.1.0
+# renovate: datasource=docker depName=ghcr.io/spnngl/images/buildkit
+appVersion: "0.35.1"
+kubeVersion: ">=1.33.0-0"
+home: https://docs.docker.com/build/buildkit/
+icon: https://avatars.githubusercontent.com/u/27259197?s=200
+sources:
+  - https://github.com/spnngl/charts
+  - https://github.com/moby/buildkit
+  - https://github.com/spnngl/images/tree/main/containers/buildkit
+keywords:
+  - buildkit
+  - buildkitd
+  - container-image
+  - rootless
+  - ci
+maintainers:
+  - name: spnngl
+    url: https://github.com/spnngl
+annotations:
+  artifacthub.io/license: Apache-2.0
+  # The pinned digest is the default image (templates/_helpers.tpl,
+  # buildkit.image). Renovate updates tag and digest together.
+  artifacthub.io/images: |
+    - name: buildkit
+      image: ghcr.io/spnngl/images/buildkit:0.35.1@sha256:c6b5d9a1a589e6872f37783cde36747aaf87cc509b0cedfc2a9db161048e6b49
+  artifacthub.io/links: |-
+    - name: Upstream project
+      url: https://docs.docker.com/build/buildkit/
+    - name: Upstream repository
+      url: https://github.com/moby/buildkit
+    - name: Image build
+      url: https://github.com/spnngl/images/tree/main/containers/buildkit
+    - name: Chart source
+      url: https://github.com/spnngl/charts/tree/main/charts/buildkit
+    - name: Verify signature and attestations
+      url: https://github.com/spnngl/charts#verifying-what-you-install

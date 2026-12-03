@@ -1,0 +1,22 @@
+{{- if include "buildkit.metricsService" . }}
+apiVersion: v1
+kind: Service
+metadata:
+  {{- with .Values.metrics.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  labels:
+    {{- include "buildkit.labels" . | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}-metrics
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+    - name: debug
+      port: {{ .Values.debug.port }}
+      protocol: TCP
+      targetPort: debug
+  selector:
+    {{- include "buildkit.selectorLabels" . | nindent 4 }}
+  type: ClusterIP
+{{- end }}

@@ -1,0 +1,8 @@
+values:
+  opentelemetry:
+    exporter:
+      endpoint: otel-collector:4318
+    traces:
+      enabled: true
+expect:
+  error: at '/opentelemetry/exporter/endpoint'

@@ -1,0 +1,5 @@
+values:
+  extraArgs:
+  - --addr=tcp://0.0.0.0:2345
+expect:
+  error: at '/extraArgs/0'

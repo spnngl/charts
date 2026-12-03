@@ -1,0 +1,33 @@
+values:
+  config:
+    history:
+      maxEntries: 100
+      maxAge: 172800
+    worker:
+      oci:
+        maxUsedSpace: 400000000000
+  extraArgs:
+  - --allow-insecure-entitlement=network.host
+  extraEnv:
+  - name: AWS_SHARED_CREDENTIALS_FILE
+    value: /etc/aws/credentials
+  - name: AZURE_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: azure
+        key: secret
+  extraVolumes:
+  - name: aws
+    secret:
+      secretName: aws
+  extraVolumeMounts:
+  - name: aws
+    mountPath: /etc/aws
+    readOnly: true
+  podAnnotations:
+    example.com/a: b
+  podLabels:
+    example.com/team: ci
+  resources:
+    limits:
+      memory: 8G

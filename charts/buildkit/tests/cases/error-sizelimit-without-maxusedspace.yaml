@@ -1,0 +1,7 @@
+values:
+  persistence:
+    type: emptyDir
+    emptyDir:
+      sizeLimit: 10Gi
+expect:
+  error: requires config.worker.oci.maxUsedSpace

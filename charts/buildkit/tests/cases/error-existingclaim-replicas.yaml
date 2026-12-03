@@ -1,0 +1,8 @@
+values:
+  replicaCount: 2
+  persistence:
+    type: existingClaim
+    existingClaim:
+      name: x
+expect:
+  error: "maximum: got 2, want 1"

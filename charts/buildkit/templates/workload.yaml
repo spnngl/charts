@@ -1,0 +1,196 @@
+{{- $kind := include "buildkit.kind" . }}
+{{- $fullname := include "buildkit.fullname" . }}
+{{- $p := .Values.persistence }}
+apiVersion: apps/v1
+kind: {{ $kind }}
+metadata:
+  annotations:
+    {{- if include "buildkit.envRefs" . }}
+    ignore-check.kube-linter.io/env-value-from: "Secret and ConfigMap references come from opentelemetry.exporter.headersSecret or extraEnv; the OTEL SDK reads OTLP headers from env only."
+    {{- end }}
+    ignore-check.kube-linter.io/minimum-three-replicas: "Each replica keeps its own build cache: more replicas mean colder caches, so the count is a user choice."
+    {{- if not .Values.networkPolicy.enabled }}
+    ignore-check.kube-linter.io/non-isolated-pod: "networkPolicy.enabled is a user choice."
+    {{- end }}
+    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read; a nodeAffinity would be replaced by a user affinity override."
+    {{- if eq $p.type "existingClaim" }}
+    ignore-check.kube-linter.io/no-rolling-update-strategy: "One claim holds one buildkitd state: the old pod must stop before the new one opens it."
+    {{- end }}
+    ignore-check.kube-linter.io/privilege-escalation-container: "The setuid newuidmap and newgidmap write the id maps of the user namespace rootless BuildKit runs in."
+    {{- if include "buildkit.envRefs" . }}
+    ignore-check.kube-linter.io/read-secret-from-env-var: "Secret references come from opentelemetry.exporter.headersSecret (the OTEL SDK reads OTLP headers from env only) or extraEnv."
+    {{- end }}
+    {{- if eq (.Values.securityContext.procMount | default "Default") "Unmasked" }}
+    ignore-check.kube-linter.io/unsafe-proc-mount: "Opt-in, only with hostUsers false: buildkitd mounts a fresh /proc for each build step's PID namespace (process sandbox)."
+    {{- end }}
+  labels:
+    {{- include "buildkit.labels" . | nindent 4 }}
+  name: {{ $fullname }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  minReadySeconds: {{ .Values.minReadySeconds }}
+  {{- if eq $kind "StatefulSet" }}
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: Parallel
+  {{- end }}
+  replicas: {{ .Values.replicaCount }}
+  revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
+  selector:
+    matchLabels:
+      {{- include "buildkit.selectorLabels" . | nindent 6 }}
+  {{- if eq $kind "StatefulSet" }}
+  serviceName: {{ $fullname }}-headless
+  {{- else }}
+  strategy:
+    {{- if eq $p.type "existingClaim" }}
+    type: Recreate
+    {{- else }}
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+    {{- end }}
+  {{- end }}
+  template:
+    metadata:
+      annotations:
+        {{- include "buildkit.podAnnotations" . | nindent 8 }}
+      labels:
+        {{- toYaml (merge (include "buildkit.labels" . | fromYaml) (deepCopy .Values.podLabels)) | nindent 8 }}
+    spec:
+      affinity:
+        {{- include "buildkit.affinity" . | nindent 8 }}
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            {{- include "buildkit.args" . | nindent 12 }}
+          {{- with include "buildkit.env" . }}
+          env:
+            {{- . | nindent 12 }}
+          {{- end }}
+          image: {{ include "buildkit.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          livenessProbe:
+            {{- include "buildkit.probe" (dict "probe" .Values.livenessProbe "root" .) | nindent 12 }}
+          name: buildkitd
+          ports:
+            - containerPort: {{ .Values.debug.port }}
+              name: debug
+              protocol: TCP
+            - containerPort: {{ .Values.service.port }}
+              name: grpc
+              protocol: TCP
+          readinessProbe:
+            {{- include "buildkit.probe" (dict "probe" .Values.readinessProbe "root" .) | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          startupProbe:
+            {{- include "buildkit.probe" (dict "probe" .Values.startupProbe "root" .) | nindent 12 }}
+          terminationMessagePolicy: FallbackToLogsOnError
+          volumeMounts:
+            - mountPath: /etc/buildkit/config
+              name: config
+              readOnly: true
+            - mountPath: /run/user/65532
+              name: run
+            - mountPath: /var/lib/buildkit
+              name: state
+              {{- if and (eq $p.type "existingClaim") $p.existingClaim.subPath }}
+              subPath: {{ $p.existingClaim.subPath }}
+              {{- end }}
+            - mountPath: /tmp
+              name: tmp
+            {{- if eq .Values.tls.mode "mtls" }}
+            - mountPath: /etc/buildkit/tls
+              name: tls
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      dnsConfig:
+        {{- toYaml .Values.dnsConfig | nindent 8 }}
+      enableServiceLinks: false
+      hostUsers: {{ .Values.hostUsers }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      restartPolicy: Always
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      serviceAccountName: {{ include "buildkit.serviceAccountName" . }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      topologySpreadConstraints:
+        {{- include "buildkit.topologySpreadConstraints" . | nindent 8 }}
+      volumes:
+        - configMap:
+            name: {{ $fullname }}
+          name: config
+        - emptyDir:
+            medium: Memory
+          name: run
+        {{- if eq $p.type "existingClaim" }}
+        - name: state
+          persistentVolumeClaim:
+            claimName: {{ $p.existingClaim.name }}
+        {{- else if eq $p.type "emptyDir" }}
+        - emptyDir:
+            {{- with $p.emptyDir.sizeLimit }}
+            sizeLimit: {{ . }}
+            {{- else }} {}
+            {{- end }}
+          name: state
+        {{- end }}
+        - emptyDir: {}
+          name: tmp
+        {{- if eq .Values.tls.mode "mtls" }}
+        - name: tls
+          secret:
+            defaultMode: 288 # 0440
+            secretName: {{ include "buildkit.tlsSecretName" . }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+  {{- if eq $kind "StatefulSet" }}
+  {{- $vct := $p.volumeClaimTemplate }}
+  updateStrategy:
+    type: RollingUpdate
+  volumeClaimTemplates:
+    {{- /* Chart labels stay out: volumeClaimTemplates are immutable, a chart upgrade would change helm.sh/chart. */}}
+    - metadata:
+        {{- with $vct.annotations }}
+        annotations:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- with $vct.labels }}
+        labels:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        name: state
+      spec:
+        accessModes:
+          {{- toYaml $vct.accessModes | nindent 10 }}
+        resources:
+          requests:
+            storage: {{ $vct.size }}
+        {{- with $vct.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+  {{- end }}

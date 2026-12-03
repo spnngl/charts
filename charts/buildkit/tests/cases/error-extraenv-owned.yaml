@@ -1,0 +1,6 @@
+values:
+  extraEnv:
+  - name: OTEL_SERVICE_NAME
+    value: x
+expect:
+  error: at '/extraEnv/0/name'

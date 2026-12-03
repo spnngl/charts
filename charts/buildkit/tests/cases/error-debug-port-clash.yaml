@@ -1,0 +1,5 @@
+values:
+  debug:
+    port: 1234
+expect:
+  error: debug.port and service.port must differ

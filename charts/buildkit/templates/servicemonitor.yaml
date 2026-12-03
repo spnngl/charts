@@ -1,0 +1,32 @@
+{{- if .Values.metrics.serviceMonitor.enabled }}
+{{- $m := .Values.metrics.serviceMonitor }}
+{{- $endpoint := dict "path" "/metrics" "port" "debug" }}
+{{- with $m.interval }}{{ $_ := set $endpoint "interval" . }}{{ end }}
+{{- with $m.scrapeTimeout }}{{ $_ := set $endpoint "scrapeTimeout" . }}{{ end }}
+{{- with $m.relabelings }}{{ $_ := set $endpoint "relabelings" . }}{{ end }}
+{{- with $m.metricRelabelings }}{{ $_ := set $endpoint "metricRelabelings" . }}{{ end }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    {{- toYaml (merge (include "buildkit.labels" . | fromYaml) (deepCopy $m.labels)) | nindent 4 }}
+  name: {{ include "buildkit.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpoints:
+    {{- toYaml (list $endpoint) | nindent 4 }}
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  {{- if $m.scrapeNativeHistograms }}
+  scrapeNativeHistograms: true
+  {{- /* Native histograms travel in the protobuf format only. */}}
+  scrapeProtocols:
+    - PrometheusProto
+    - OpenMetricsText1.0.0
+    - PrometheusText0.0.4
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "buildkit.selectorLabels" . | nindent 6 }}
+{{- end }}
