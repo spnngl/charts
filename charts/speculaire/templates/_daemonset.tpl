@@ -22,6 +22,8 @@ component runs on. With `.hook`, the pre-delete hook's twin
 {{- end }}
 {{- $volumeMounts = append $volumeMounts $mount }}
 {{- end }}
+{{- /* A writable /tmp on the read-only root: the CPU profiler of `debug.pprof` keeps samples there, a live key. */}}
+{{- $volumeMounts = append $volumeMounts (dict "mountPath" "/tmp" "name" "tmp") }}
 {{- $volumeMounts = concat $volumeMounts $root.Values.extraVolumeMounts }}
 {{- $reflector := eq $component "reflector" }}
 {{- $config := ternary "/etc/speculaire/reflector.toml" "/etc/speculaire/config.toml" (and $reflector $configMap) }}
@@ -167,6 +169,8 @@ spec:
             type: {{ .type }}
           name: {{ .name }}
         {{- end }}
+        - emptyDir: {}
+          name: tmp
         {{- with $root.Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

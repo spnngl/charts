@@ -157,6 +157,8 @@ spec:
               name: trust-store-1
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       dnsPolicy: ClusterFirst
       enableServiceLinks: false
       hostNetwork: true
@@ -230,6 +232,8 @@ spec:
               name: trust-store-1
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -292,6 +296,8 @@ spec:
             path: /etc/pki/ca-trust/extracted
             type: DirectoryOrCreate
           name: trust-store-1
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -439,6 +445,8 @@ spec:
               name: trust-store-1
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       dnsPolicy: ClusterFirst
       enableServiceLinks: false
       hostNetwork: true
@@ -512,6 +520,8 @@ spec:
               name: trust-store-1
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -574,6 +584,8 @@ spec:
             path: /etc/pki/ca-trust/extracted
             type: DirectoryOrCreate
           name: trust-store-1
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -742,6 +754,8 @@ spec:
               name: trust-store-1
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -804,6 +818,8 @@ spec:
             path: /etc/pki/ca-trust/extracted
             type: DirectoryOrCreate
           name: trust-store-1
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -958,6 +974,8 @@ spec:
               name: trust-store-1
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -1020,6 +1038,8 @@ spec:
             path: /etc/pki/ca-trust/extracted
             type: DirectoryOrCreate
           name: trust-store-1
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0

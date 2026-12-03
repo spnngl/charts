@@ -218,6 +218,9 @@ A read-only path is read-only below too (`recursiveReadOnly: IfPossible`):
 older than 5.12 or a runtime without recursive read-only mounts, the mounts
 below stay writable.
 
+`/tmp` is an `emptyDir`, the one writable path off the node: the CPU
+profiler of `debug.pprof` keeps its samples there.
+
 Other directories of containerd's `config_path` (for example
 `/etc/docker/certs.d`) and CRI-O's `global_auth_file` need `extraVolumes` /
 `extraVolumeMounts`.

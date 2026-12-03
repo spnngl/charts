@@ -152,6 +152,8 @@ spec:
               name: runtime-images
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       dnsPolicy: ClusterFirst
       enableServiceLinks: false
       hostNetwork: true
@@ -220,6 +222,8 @@ spec:
               name: runtime-images
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -278,6 +282,8 @@ spec:
             path: /var/lib/containers/storage/overlay-images
             type: Directory
           name: runtime-images
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -420,6 +426,8 @@ spec:
               name: runtime-images
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       dnsPolicy: ClusterFirst
       enableServiceLinks: false
       hostNetwork: true
@@ -488,6 +496,8 @@ spec:
               name: runtime-images
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -546,6 +556,8 @@ spec:
             path: /var/lib/containers/storage/overlay-images
             type: Directory
           name: runtime-images
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -709,6 +721,8 @@ spec:
               name: runtime-images
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -767,6 +781,8 @@ spec:
             path: /var/lib/containers/storage/overlay-images
             type: Directory
           name: runtime-images
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -916,6 +932,8 @@ spec:
               name: runtime-images
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -974,6 +992,8 @@ spec:
             path: /var/lib/containers/storage/overlay-images
             type: Directory
           name: runtime-images
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
