@@ -162,6 +162,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       dnsPolicy: ClusterFirst
       enableServiceLinks: false
       hostNetwork: true
@@ -227,6 +229,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -281,6 +285,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -420,6 +426,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       dnsPolicy: ClusterFirst
       enableServiceLinks: false
       hostNetwork: true
@@ -485,6 +493,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -539,6 +549,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -699,6 +711,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -753,6 +767,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
@@ -899,6 +915,8 @@ spec:
               name: runtime-content
               readOnly: true
               recursiveReadOnly: IfPossible
+            - mountPath: /tmp
+              name: tmp
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-node-critical
@@ -953,6 +971,8 @@ spec:
             path: /var/lib/containerd/io.containerd.content.v1.content
             type: Directory
           name: runtime-content
+        - emptyDir: {}
+          name: tmp
   updateStrategy:
     rollingUpdate:
       maxSurge: 0
