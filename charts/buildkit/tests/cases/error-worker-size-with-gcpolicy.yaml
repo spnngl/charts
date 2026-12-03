@@ -1,0 +1,7 @@
+values:
+  config:
+    worker:
+      oci:
+        maxUsedSpace: 400GB
+expect:
+  error: config.worker.oci.maxUsedSpace only sizes buildkitd's default GC policy

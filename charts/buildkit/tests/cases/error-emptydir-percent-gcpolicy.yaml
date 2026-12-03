@@ -1,0 +1,5 @@
+values:
+  persistence:
+    type: emptyDir
+expect:
+  error: "persistence.type emptyDir: config.worker.oci.gcpolicy maxUsedSpace \"75%\" is a share of the node disk"

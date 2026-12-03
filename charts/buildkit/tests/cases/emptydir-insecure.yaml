@@ -8,7 +8,11 @@ values:
   config:
     worker:
       oci:
-        maxUsedSpace: 50GB
+        gcpolicy:
+        - filters:
+          - type==source.local
+          keepDuration: 48h
+        - maxUsedSpace: 50GB
   networkPolicy:
     egress:
       enabled: true

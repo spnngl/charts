@@ -54,7 +54,7 @@ disabled: the PrometheusRule is then left out (an empty `rules` is invalid).
 {{- if and $pvc (not (has "BuildkitCacheVolumeFillingUp" $m.disabled)) }}
 - alert: BuildkitCacheVolumeFillingUp
   annotations:
-    description: {{ printf "PVC %s has %s free: buildkitd GC is not keeping up. Lower config.worker.oci.maxUsedSpace or grow the volume." "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}" "{{ $value | humanizePercentage }}" | quote }}
+    description: {{ printf "PVC %s has %s free: buildkitd GC is not keeping up. Lower the maxUsedSpace of config.worker.oci.gcpolicy or grow the volume." "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}" "{{ $value | humanizePercentage }}" | quote }}
     summary: A BuildKit cache volume is filling up.
   expr: {{ printf "kubelet_volume_stats_available_bytes{namespace=%q, %s} / kubelet_volume_stats_capacity_bytes{namespace=%q, %s} < %v" $ns $pvc $ns $pvc $m.cacheVolumeFreeRatio | quote }}
   for: 30m

@@ -90,19 +90,48 @@ snapshots, setuid binaries in builds): no NFS.
 
 `volumeClaimTemplate` fields are immutable on a StatefulSet. To grow the
 volumes, patch each PVC (StorageClass with `allowVolumeExpansion`), then
-delete the StatefulSet with `--cascade=orphan` and upgrade with the new size.
+delete the StatefulSet with `--cascade=orphan`, upgrade with the new size,
+then restart the pods: buildkitd reads the volume size once, at startup, to
+size the GC percentages.
 
 ### Garbage collection
 
-buildkitd GC is on by default and sizes itself from the filesystem holding
-`/var/lib/buildkit`: keep 10% reserved (at most 10 GB), at most 80% used
-(capped at **100 GB**), 20% free. On a PVC that is the volume: above
-125 GB, set `config.worker.oci.maxUsedSpace` (for example `400GB`) or the
-rest of the volume stays unused. On an `emptyDir` it is the **node disk**: with
-`persistence.emptyDir.sizeLimit`, the kubelet evicts the pod at the limit
-before GC would ever run. The chart therefore requires
-`config.worker.oci.maxUsedSpace` with a size limit; keep it about 20% below
-the limit (GC runs between builds, a running build can overshoot):
+buildkitd's default GC policy fits a laptop, not a build server: it caps the
+cache at **100 GB** whatever the volume size, and drops every cache mount
+(`RUN --mount=type=cache`) unused for 48h. The chart replaces it
+(`config.worker.oci.gcpolicy`):
+
+| Rule | Deletes |
+|---|---|
+| `source.local`, `source.git.checkout`, `keepDuration: 48h` | build contexts and git checkouts unused for 48h: cheap to fetch again |
+| `regular`, `source.local`, `source.git.checkout`, `maxUsedSpace: 75%`, `minFreeSpace: 15%` | layers, contexts and checkouts, least recently used first, until usage and free space are back within bounds |
+| same sizes, no filter | then cache mounts (`RUN --mount=type=cache`), which no remote cache can restore |
+| same sizes, `all: true` | then internal and frontend records |
+
+Layers go first: a remote cache brings them back, nothing brings back a cache
+mount. The flip side: cache mounts that alone outgrow 75% evict every layer
+before one of them goes.
+
+How a rule reads: it deletes the records its `filters` match that are unused
+for `keepDuration`, either all of them (no size field) or only while the
+**whole** cache is over `maxUsedSpace` or the disk under `minFreeSpace`. The
+size fields measure the whole cache, not what the filters match: they are no
+per-type quota. Percentages are of the filesystem holding
+`/var/lib/buildkit`, read once at startup, and come out about 7% low:
+buildkitd counts the share in GiB and writes it back in GB (`75%` of
+100 GB keeps 70 GB, `15%` frees 14 GB).
+
+A `gcpolicy` list replaces the chart's wholesale. buildkitd ignores
+`config.worker.oci.maxUsedSpace`, `reservedSpace` and `minFreeSpace` while a
+`gcpolicy` is set, so the chart rejects them; set `gcpolicy: null` to go back
+to upstream's policy, which they size.
+
+On an `emptyDir` the filesystem is the **node disk**: percentages would size
+the cache from it, and with `persistence.emptyDir.sizeLimit` the kubelet
+evicts the pod at the limit before GC would ever run. The chart therefore
+requires absolute sizes there, and a `maxUsedSpace` with a size limit; keep it
+about 20% below the limit (GC runs between builds, a running build can
+overshoot):
 
 ```yaml
 persistence:
@@ -112,8 +141,29 @@ persistence:
 config:
   worker:
     oci:
-      maxUsedSpace: 48GB
+      gcpolicy:
+        - filters: [type==source.local, type==source.git.checkout]
+          keepDuration: 48h
+        - maxUsedSpace: 48GB
+        - all: true
+          maxUsedSpace: 48GB
 ```
+
+`buildctl du --verbose` (or `/debug/gc` on the debug port) shows what the
+cache holds, by type and last use.
+
+### Snapshotter
+
+The chart pins `config.worker.oci.snapshotter: overlayfs`. Upstream's `auto`
+tries `fuse-overlayfs` next (not in the image), then falls back to `native`,
+a full copy of every layer (slow, and many times the disk), whenever
+overlayfs cannot be mounted in the user namespace, with one info log line as
+the only sign. Pinned, the failure shows instead:
+
+- a backing filesystem without `d_type` (xfs with `ftype=0`): buildkitd
+  exits at startup (`does not support d_type`), the pod crash-loops;
+- a kernel that cannot mount overlayfs in a user namespace (before 5.11,
+  without a distribution backport): builds fail at their first step.
 
 ### Replicas and consistent hashing
 
@@ -121,7 +171,29 @@ Each replica keeps its own cache, so more replicas mean colder caches. The
 ClusterIP Service spreads builds randomly. With the StatefulSet, clients can
 pin a project to one pod through the headless Service
 (`<fullname>-<n>.<fullname>-headless.<namespace>.svc`), for example by
-hashing the repository name, to keep its cache warm.
+hashing the repository name, to keep its cache warm. That matters most for
+cache mounts, which no remote cache carries. A pod that is not Ready leaves
+the headless Service (its name stops resolving), so the client can move on
+to the next one. Rendezvous hashing ranks the pods per project, so changing
+`replicaCount` from N to N+1 moves only 1/(N+1) of the projects, and the
+projects of a pod that is down spread over the others:
+
+```sh
+N=3  # replicaCount
+BUILDKIT_HOST=$(
+  for i in $(seq 0 $((N - 1))); do
+    echo "$(printf '%s/%s' "$CI_PROJECT_PATH" "$i" | sha256sum | cut -c1-16) $i"
+  done | sort -r | while read -r _ i; do
+    addr="tcp://buildkit-$i.buildkit-headless.buildkit.svc:1234"
+    if buildctl --addr "$addr" --tlscacert ca.crt --tlscert client.crt --tlskey client.key \
+      debug workers >/dev/null 2>&1; then echo "$addr"; break; fi
+  done
+)
+export BUILDKIT_HOST="${BUILDKIT_HOST:?no buildkitd pod is reachable}"
+```
+
+Use a cryptographic hash: `cksum` (a CRC) is linear, its ranking of the pods
+is skewed. A remote cache bridges the cold start of moved projects.
 
 ### Remote cache
 
@@ -150,6 +222,24 @@ buildctl ... build ... \
 # GitHub Actions cache: the client passes the token.
 docker buildx build --builder k8s --cache-to type=gha,mode=max --cache-from type=gha .
 ```
+
+What the remote caches do not do for you:
+
+- An export replaces the manifest under its `name` (or `ref`) wholesale: the
+  last build wins, nothing merges. Name it per project and branch
+  (`name=<project>/<branch>`), never the default `buildkit`.
+- An import reads one manifest: for a fallback, repeat `--import-cache`
+  (branch, then default branch), not `name=a;b` (only exports write several
+  names).
+- Layers are stored by digest and shared across names, so concurrent exports
+  are safe; there is no lock to wait on.
+- Nothing is ever deleted. S3: expire `manifests/` with a lifecycle rule, and
+  `blobs/` later by more than `touch_refresh` (24h: an export refreshes the
+  blobs it reuses that are older), so no live manifest points at an expired
+  blob. Leave the bucket unversioned, or expire noncurrent versions: every
+  refresh is a copy.
+- `ignore-error=true` keeps a failing export from failing the build.
+- Cache mounts are never exported: only the local cache keeps them.
 
 Daemon-side credentials, never in `--export-cache` attributes (they would
 land in CI logs and build history):
@@ -356,7 +446,7 @@ version ahead. Requires Kubernetes 1.33 or later.
 
 ## Maintainers
 
-| Name | Email | Url |
+| Name | Email | URL |
 | ---- | ------ | --- |
 | spnngl |  | <https://github.com/spnngl> |
 
@@ -375,7 +465,10 @@ Kubernetes: `>=1.33.0-0`
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | affinity | object | `{}` | Affinity. Empty: preferred podAntiAffinity on hostname. A non-empty value replaces that default wholesale. |
-| config | object | `{}` | Free-form `buildkitd.toml` (`worker.oci`, `registry`, `gc`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Empty: upstream defaults (GC on, 50 history entries). Sizes can be strings (`maxUsedSpace: 400GB`). |
+| config | object | `{"worker":{"oci":{"gcpolicy":[{"filters":["type==source.local","type==source.git.checkout"],"keepDuration":"48h"},{"filters":["type==regular","type==source.local","type==source.git.checkout"],"maxUsedSpace":"75%","minFreeSpace":"15%"},{"maxUsedSpace":"75%","minFreeSpace":"15%"},{"all":true,"maxUsedSpace":"75%","minFreeSpace":"15%"}],"max-parallelism":10,"snapshotter":"overlayfs"}}}` | Free-form `buildkitd.toml` (`worker.oci`, `registry`, `history`, `dns`, `frontend`, ...). Chart-owned keys are rejected: `root` (the state volume mount), `grpc` and `log` (set as flags), `debug` and `trace` (deprecated, see `log.level`). Maps merge with the defaults below, lists (`gcpolicy`) replace them, `null` drops one. Sizes can be strings (`400GB`, `75%`). |
+| config.worker.oci.gcpolicy | list | `[{"filters":["type==source.local","type==source.git.checkout"],"keepDuration":"48h"},{"filters":["type==regular","type==source.local","type==source.git.checkout"],"maxUsedSpace":"75%","minFreeSpace":"15%"},{"maxUsedSpace":"75%","minFreeSpace":"15%"},{"all":true,"maxUsedSpace":"75%","minFreeSpace":"15%"}]` | GC rules, in order (see the README). Replace upstream's, which cap the cache at 100 GB and drop cache mounts unused for 48h. Percentages are of the filesystem holding `/var/lib/buildkit`, read at startup and about 7% low (GiB counted as GB): `emptyDir` needs absolute sizes. While set, `config.worker.oci.{maxUsedSpace,reservedSpace,minFreeSpace}` are ignored (rejected). |
+| config.worker.oci.max-parallelism | int | `10` | Build steps (exec, file, source) running at once on the pod, all builds together: the others queue. They share the pod's memory limit. |
+| config.worker.oci.snapshotter | string | `"overlayfs"` | `overlayfs`, pinned: `auto` silently falls back to `native` (a full copy of every layer; the image has no `fuse-overlayfs`) when overlayfs cannot be mounted in the user namespace. Pinned, a node without `d_type` crash-loops the pod, a kernel without overlayfs in user namespaces fails the builds. |
 | debug.port | int | `6060` | Debug listener (`--debugaddr`): `/metrics`, `/debug/pprof/*`, flight recorder (`/debug/flight/trace`), `/debug/gc`, cache and compaction admin endpoints. No authentication: `networkPolicy.debug.from` restricts it. |
 | dnsConfig | object | `{"options":[{"name":"ndots","value":"2"}]}` | DNS config, also used by build steps (they share the pod network). |
 | dnsConfig.options | list | `[{"name":"ndots","value":"2"}]` | DNS options (fewer search-list lookups for registry FQDNs). |
@@ -406,7 +499,7 @@ Kubernetes: `>=1.33.0-0`
 | metrics.podMonitor.scrapeTimeout | string | `""` | Scrape timeout (empty: Prometheus default). |
 | metrics.prometheusRule.buildDurationP95Seconds | int | `1800` | `BuildkitBuildDurationHigh` threshold: p95 duration of successful builds over 30m, in seconds. |
 | metrics.prometheusRule.buildFailureRatio | float | `0.2` | `BuildkitBuildFailureRateHigh` threshold: share of failed builds over 30m. |
-| metrics.prometheusRule.cacheVolumeFreeRatio | float | `0.1` | `BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. GC keeps 20% free by default: below this, it is not keeping up. |
+| metrics.prometheusRule.cacheVolumeFreeRatio | float | `0.1` | `BuildkitCacheVolumeFillingUp` threshold: free share of a cache PVC. The chart's GC policy keeps 15% free: below this, it is not keeping up. |
 | metrics.prometheusRule.disabled | list | `[]` | Alerts to leave out (at most four: disable `prometheusRule` instead). `BuildkitCacheVolumeFillingUp` reads kubelet volume stats (PVC types only), `BuildkitPodRestarting` reads kube-state-metrics: without them they never fire. |
 | metrics.prometheusRule.enabled | bool | `false` | Create a Prometheus Operator PrometheusRule (alerts `BuildkitDown`, `BuildkitBuildFailureRateHigh`, `BuildkitBuildDurationHigh`, `BuildkitCacheVolumeFillingUp`, `BuildkitPodRestarting`). Needs `serviceMonitor` or `podMonitor`: the rules select the `job` label it sets. |
 | metrics.prometheusRule.labels | object | `{}` | Extra labels (for example `release: kube-prometheus-stack`). |
@@ -439,14 +532,14 @@ Kubernetes: `>=1.33.0-0`
 | opentelemetry.resourceAttributes | object | `{}` | Extra resource attributes (no `,` or `=`: `OTEL_RESOURCE_ATTRIBUTES` syntax), added to `k8s.namespace.name`, `k8s.node.name` and `k8s.pod.name`. |
 | opentelemetry.serviceName | string | `""` | `OTEL_SERVICE_NAME`. Empty: `<fullname>`. |
 | opentelemetry.traces.enabled | bool | `false` | Export traces over OTLP (builds, solver steps, gRPC; build steps can add spans through the forwarded socket). |
-| persistence.emptyDir.sizeLimit | string | `""` | Size limit (`type: emptyDir`). Empty: none, GC sizes from the node disk. Requires `config.worker.oci.maxUsedSpace` below it: the kubelet evicts the pod past the limit, before GC would run. |
+| persistence.emptyDir.sizeLimit | string | `""` | Size limit (`type: emptyDir`). Empty: none. Requires a `maxUsedSpace` below it in `config.worker.oci.gcpolicy`: the kubelet evicts the pod past the limit, before GC would run. |
 | persistence.existingClaim.name | string | `""` | Name of an existing PVC (`type: existingClaim`). |
 | persistence.existingClaim.subPath | string | `""` | Sub-path inside the claim. |
 | persistence.type | string | `"volumeClaimTemplate"` | Where the local cache (`/var/lib/buildkit`) lives; picks the workload. `volumeClaimTemplate`: StatefulSet, one PVC per pod, kept on uninstall. `emptyDir`: Deployment, cache lost with the pod (pair it with a remote cache). `existingClaim`: Deployment with `Recreate`, one replica at most. |
 | persistence.volumeClaimTemplate.accessModes | list | `["ReadWriteOnce"]` | Access modes. |
 | persistence.volumeClaimTemplate.annotations | object | `{}` | PVC annotations. |
 | persistence.volumeClaimTemplate.labels | object | `{}` | PVC labels. |
-| persistence.volumeClaimTemplate.size | string | `"50Gi"` | Requested size. buildkitd GC keeps at most 80% of it used, capped at 100 GB (upstream default): above 125Gi, set `config.worker.oci.maxUsedSpace`. Immutable once installed: resize the PVCs, see the README. |
+| persistence.volumeClaimTemplate.size | string | `"50Gi"` | Requested size. The chart's GC policy (`config.worker.oci.gcpolicy`) keeps at most 75% of it used (about 70% in practice: buildkitd counts percentages in GiB and writes them back in GB, see the README). Immutable once installed: resize the PVCs, see the README. |
 | persistence.volumeClaimTemplate.storageClassName | string | `""` | StorageClass (empty: cluster default). Block storage, mounted without `nosuid`/`nodev`. |
 | podAnnotations | object | `{}` | Pod annotations (for example `reloader.stakater.com/auto: "true"` to restart on certificate renewal). |
 | podDisruptionBudget.enabled | bool | `false` | Create a PodDisruptionBudget (`unhealthyPodEvictionPolicy: AlwaysAllow`). An eviction kills the builds running on the pod. |
@@ -455,7 +548,7 @@ Kubernetes: `>=1.33.0-0`
 | podSecurityContext | object | `{"appArmorProfile":{"type":"Unconfined"},"fsGroup":65532,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":65532,"runAsNonRoot":true,"runAsUser":65532,"seccompProfile":{"type":"Unconfined"}}` | Pod security context. seccomp and AppArmor `Unconfined`: rootless BuildKit creates user and mount namespaces, which the runtime defaults block. The namespace needs PSS `privileged`. |
 | priorityClassName | string | `""` | Priority class name. |
 | profiling.annotations.enabled | bool | `false` | Add the Grafana Alloy / Pyroscope pod annotations `profiles.grafana.com/{cpu,memory,goroutine}.*` (pprof on the debug port). Block and mutex profiles stay off: buildkitd never samples them. |
-| readinessProbe | object | `{"failureThreshold":3,"periodSeconds":10,"timeoutSeconds":5}` | Readiness probe timings (`buildctl debug workers`). |
+| readinessProbe | object | `{"failureThreshold":6,"periodSeconds":10,"timeoutSeconds":10}` | Readiness probe timings (`buildctl debug workers`). Lenient: a busy daemon answers slowly, and a pod out of the headless Service sends its hashed projects to a cold replica. |
 | replicaCount | int | `1` | Number of buildkitd pods. Each keeps its own local cache: more replicas mean colder caches unless clients hash on pods or share a remote cache. |
 | resources | object | `{"limits":{"memory":"4Gi"},"requests":{"cpu":"250m","memory":"512Mi"}}` | Resources, shared by buildkitd and every build step it runs (same cgroup). A floor, not a sizing: measure your builds, then tune. No CPU limit on purpose. `GOMEMLIMIT` follows the memory limit (`goMemLimitPercent`). |
 | revisionHistoryLimit | int | `3` | Old ReplicaSets / controller revisions to keep. |

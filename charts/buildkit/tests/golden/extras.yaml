@@ -8,7 +8,9 @@ data:
       maxEntries = 100
     [worker]
       [worker.oci]
+        max-parallelism = 10
         maxUsedSpace = 400000000000
+        snapshotter = "overlayfs"
 kind: ConfigMap
 metadata:
   labels:
@@ -201,7 +203,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 6d38158c2b747ab34f07b83daa3a6fa05eb00bb06e38910ffdf796c2c9104e49
+        checksum/config: ffd72fae438d141d50a56845b729a4069515d4baf8561f2d389fb5971ed2e128
         example.com/a: b
       labels:
         app.kubernetes.io/instance: buildkit
@@ -234,6 +236,8 @@ spec:
             - /etc/buildkit/tls/tls.crt
             - --tlskey
             - /etc/buildkit/tls/tls.key
+            - --root
+            - /var/lib/buildkit
             - --config
             - /etc/buildkit/config/buildkitd.toml
             - --debugaddr
@@ -291,9 +295,9 @@ spec:
               - unix:///run/user/65532/buildkit/buildkitd.sock
               - debug
               - workers
-            failureThreshold: 3
+            failureThreshold: 6
             periodSeconds: 10
-            timeoutSeconds: 5
+            timeoutSeconds: 10
           resources:
             limits:
               memory: 8G

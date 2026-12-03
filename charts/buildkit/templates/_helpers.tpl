@@ -222,7 +222,7 @@ The process sandbox (a PID namespace per build step) needs to mount a fresh
 {{- if eq .Values.tls.mode "mtls" }}
 {{- $args = concat $args (list "--tlscacert" "/etc/buildkit/tls/ca.crt" "--tlscert" "/etc/buildkit/tls/tls.crt" "--tlskey" "/etc/buildkit/tls/tls.key") }}
 {{- end }}
-{{- $args = concat $args (list "--config" "/etc/buildkit/config/buildkitd.toml" "--debugaddr" (printf "0.0.0.0:%d" (int .Values.debug.port)) "--log-format" .Values.log.format "--log-level" .Values.log.level) }}
+{{- $args = concat $args (list "--root" "/var/lib/buildkit" "--config" "/etc/buildkit/config/buildkitd.toml" "--debugaddr" (printf "0.0.0.0:%d" (int .Values.debug.port)) "--log-format" .Values.log.format "--log-level" .Values.log.level) }}
 {{- if ne (.Values.securityContext.procMount | default "Default") "Unmasked" }}
 {{- $args = append $args "--oci-worker-no-process-sandbox" }}
 {{- end }}
@@ -307,13 +307,34 @@ always rendered.
 {{- end }}
 {{- $p := .Values.persistence }}
 {{- $oci := dig "worker" "oci" dict .Values.config }}
+{{- $policy := $oci.gcpolicy | default list }}
+{{- /* buildkitd reads the worker-level sizes only to build its default policy (cmd/buildkitd/main.go, getGCPolicy). */}}
 {{- $sized := $oci.maxUsedSpace }}
-{{- range ($oci.gcpolicy | default list) }}
+{{- if $policy }}
+{{- range list "gckeepstorage" "reservedSpace" "maxUsedSpace" "minFreeSpace" }}
+{{- if hasKey $oci . }}
+{{- fail (printf "config.worker.oci.%s only sizes buildkitd's default GC policy, ignored while config.worker.oci.gcpolicy is set (the chart sets one): size the gcpolicy rules instead, or set gcpolicy to null" .) }}
+{{- end }}
+{{- end }}
+{{- $sized = false }}
+{{- range $policy }}
 {{- if and (kindIs "map" .) .maxUsedSpace }}
 {{- $sized = true }}
 {{- end }}
 {{- end }}
-{{- if and (eq $p.type "emptyDir") $p.emptyDir.sizeLimit (not $sized) }}
-{{- fail "persistence.emptyDir.sizeLimit requires config.worker.oci.maxUsedSpace (or a maxUsedSpace in config.worker.oci.gcpolicy) below it: buildkitd GC sizes from the node disk, so the kubelet would evict the pod at the limit first" }}
+{{- end }}
+{{- if eq $p.type "emptyDir" }}
+{{- /* minFreeSpace stays allowed: a share of the node disk is what it should guard there. */}}
+{{- range $policy }}
+{{- $rule := ternary . dict (kindIs "map" .) }}
+{{- range list "maxUsedSpace" "reservedSpace" "keepBytes" }}
+{{- if hasSuffix "%" (toString (get $rule .)) }}
+{{- fail (printf "persistence.type emptyDir: config.worker.oci.gcpolicy %s %q is a share of the node disk, not of the volume: use absolute sizes (the chart's policy is sized for a PVC)" . (get $rule .)) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if and $p.emptyDir.sizeLimit (not $sized) }}
+{{- fail "persistence.emptyDir.sizeLimit requires a maxUsedSpace below it in config.worker.oci.gcpolicy (or config.worker.oci.maxUsedSpace with gcpolicy null): buildkitd GC sizes from the node disk, so the kubelet would evict the pod at the limit first" }}
+{{- end }}
 {{- end }}
 {{- end }}
