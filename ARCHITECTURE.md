@@ -155,7 +155,8 @@ CRDs live in `templates/`, not `crds/`, so `helm upgrade` updates them.
   the image digest, so Renovate updates leave goldens unchanged. Renders and
   goldens are compared without blank lines and with documents sorted, so
   Helm 3 and 4 pass on the same goldens. `pr.yml`
-  also runs kubeconform and kube-linter on the default values, and
+  also runs kubeconform and kube-linter on the default values (on
+  `ci/default-values.yaml` when the schema has top-level `required` keys), and
   `ct install` with `ci/*-values.yaml`.
 - Reference implementations: `charts/cloudflared/` (Deployment),
   `charts/cs-firewall-bouncer/` (DaemonSet, host network).

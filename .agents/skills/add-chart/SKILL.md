@@ -50,7 +50,9 @@ behaviour), and commit as `feat(<name>): …` / `fix(<name>): …`.
    ```
    `values.schema.json` changes only through this command; CI checks it with
    `-C`.
-6. **Templates**, then lint the default render (what `pr.yml` checks):
+6. **Templates**, then lint the default render (what `pr.yml` checks; add
+   `-f charts/<name>/ci/default-values.yaml` when the schema has top-level
+   `required` keys):
    ```
    helm lint --strict charts/<name>
    helm template <name> charts/<name> --namespace <name> | kubeconform -strict -summary -ignore-missing-schemas -schema-location default
