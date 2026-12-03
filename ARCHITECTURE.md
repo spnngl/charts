@@ -203,7 +203,8 @@ the Artifact Hub job.
 
 Published versions are immutable: if the registry tag already exists (a
 previous run failed after `helm push`), the job resolves its digest and
-resumes signing/attesting/releasing instead of pushing again. Logins: `helm
+resumes signing/attesting/releasing instead of pushing again; an existing
+GitHub Release is left as is. Logins: `helm
 registry login` for helm, `docker login` for cosign and the attestation
 actions (they read `~/.docker/config.json`). GHCR package is linked to this repo via
 `Chart.yaml` `sources[0]` → `org.opencontainers.image.source`, which also
