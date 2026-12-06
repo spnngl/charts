@@ -1,0 +1,6 @@
+# The pinned speculaire checks each case's config.toml, reflector.toml and the
+# policy and trusted root they name, without a node (spnngl/speculaire D246).
+mountPath: /etc/speculaire
+commands:
+  - [check-config, --no-node, /etc/speculaire/config.toml]
+  - [check-config, --no-node, /etc/speculaire/reflector.toml]

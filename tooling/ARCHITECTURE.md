@@ -137,7 +137,7 @@ These records cross module boundaries. Treat their shapes as interfaces.
 | `CRDGEN_OFFLINE` | `validate.nu` | non-empty: skip kubeconform (`tests/run.nu` sets it) |
 | `CRDGEN_SCHEMA_LOCATION` | `validate.nu` | kubeconform schema-location template (e.g. local clone) |
 | `CRDGEN_K8S_SCHEMA_VERSION` | `validate.nu` | override `k8s-json-schema` from `versions.toml` |
-| `CHARTTEST_OFFLINE` | `charttest/mod.nu` | non-empty: skip kubeconform (it fetches schemas) |
+| `CHARTTEST_OFFLINE` | `charttest/mod.nu` | non-empty: skip kubeconform and `tests/configcheck.yaml` (they fetch schemas and images) |
 | `AH_API_KEY_ID`, `AH_API_KEY_SECRET` | `artifacthub.nu` | API auth; if unset, the script warns and skips |
 
 By default, kubeconform reads schemas from the `master` branch of
