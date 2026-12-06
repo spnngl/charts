@@ -11,10 +11,18 @@
 # `ruleTests` (`promtool test rules`, job and namespace labels as rendered).
 # Quote series values YAML reads as numbers: `values: "0x70"`, not hex 112.
 #
+# A chart may also add `charts/<name>/tests/configcheck.yaml`:
+#   mountPath: /etc/app          # where the ConfigMaps' files are mounted
+#   commands: [[check, ...], ...] # arguments to the image's entrypoint
+# Each passing case's rendered ConfigMaps are then written to one directory,
+# mounted read-only at `mountPath` in the image `Chart.yaml` pins first
+# (`artifacthub.io/images`), and each command must exit 0 there (docker).
+#
 #   nu tooling/charttest/mod.nu run cloudflared
 #   nu tooling/charttest/mod.nu run --all --update   # rewrite golden files
 #
-# CHARTTEST_OFFLINE=1 skips kubeconform (it fetches schemas).
+# CHARTTEST_OFFLINE=1 skips kubeconform and the config check (they fetch
+# schemas and images).
 #
 # Charts render with version, appVersion, image tags and digests pinned (see
 # `pin-chart`), so goldens do not change when Renovate or a release bumps them.
@@ -121,8 +129,30 @@ def check-rules [out: string, rule_tests: oneof<record, nothing>]: nothing -> no
   } finally { rm -rf $tmp }
 }
 
+# The image `chart_dir`'s Chart.yaml pins first, the one the chart runs.
+def chart-image [chart_dir: path]: nothing -> string {
+  open ($chart_dir | path join "Chart.yaml") | get annotations."artifacthub.io/images" | from yaml | first | get image
+}
+
+# Run each command of `check` in `image`, with the files of the ConfigMaps
+# `out` renders mounted at `check.mountPath`; a render without one is skipped.
+def check-config [out: string, image: string, check: record<mountPath: string, commands: list<list<string>>>]: nothing -> nothing {
+  let files = ($out | from yaml --multiple list | where {|doc| $doc.kind? == "ConfigMap" } | each {|doc| $doc.data? | default {} } | reduce --fold {} {|data, all| $all | merge $data })
+  if ($files | is-empty) { return }
+  let tmp = (mktemp -d --tmpdir)
+  try {
+    $files | transpose name text | each {|file| $file.text | save -f ($tmp | path join $file.name) } | ignore
+    for command in $check.commands {
+      run-checked $"($command | str join ' ')" { ^docker run --rm --network none --volume $"($tmp):($check.mountPath):ro" $image ...$command } | ignore
+    }
+  } finally { rm -rf $tmp }
+}
+
 # Run every case of one chart; returns one result per case.
 def run-chart [chart_dir: path, update: bool]: nothing -> list<record<name: string, ok: bool, error: string>> {
+  let config_check_file = ($chart_dir | path join "tests" "configcheck.yaml")
+  let config_check = if ($env.CHARTTEST_OFFLINE? | is-empty) and ($config_check_file | path exists) { open $config_check_file } else { null }
+  let image = if $config_check != null { chart-image $chart_dir } else { "" }
   let tmp = (mktemp -d --tmpdir)
   try {
     let pinned = (pin-chart $chart_dir $tmp)
@@ -135,6 +165,7 @@ def run-chart [chart_dir: path, update: bool]: nothing -> list<record<name: stri
           null => {
             check-render $rendered ($chart_dir | path join "tests" "golden" $"($name).yaml") $update
             check-rules $rendered.stdout ($case.ruleTests?)
+            if $config_check != null { check-config $rendered.stdout $image $config_check }
           }
           $expected => { check-error $rendered $expected }
         }
