@@ -78,7 +78,8 @@ the workload `metadata.annotations` (not the pod template):
 - Goldens show version and appVersion `0.0.0` and an all-zero digest: the
   runner pins them, so bumps never touch goldens.
 - kubeconform fetches CRD schemas and `tests/configcheck.yaml` pulls the
-  chart's image; `CHARTTEST_OFFLINE=1` skips both.
+  chart's image (docker); `CHARTTEST_OFFLINE=1` skips both. A SKIP line
+  means the image fails the file's `requires` probe: the check did not run.
 - `ruleTests` series values: quote `"0x70"` (YAML reads `0x70` as hex 112).
 
 ## CI (ct, kind, Helm)
