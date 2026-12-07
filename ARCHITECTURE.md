@@ -153,7 +153,8 @@ CRDs live in `templates/`, not `crds/`, so `helm upgrade` updates them.
   kubeconform and kube-linter on it, `promtool check rules` on its
   PrometheusRules and `promtool test rules` with the case's `ruleTests`. With
   `tests/configcheck.yaml`, the image `Chart.yaml` pins runs its commands on
-  each passing case's rendered ConfigMaps, in docker. Renders pin `version`, `appVersion` and
+  each passing case's rendered ConfigMaps, in docker; its `requires` probe
+  skips the check while that image lacks what the commands need. Renders pin `version`, `appVersion` and
   the image digest, so Renovate updates leave goldens unchanged. Renders and
   goldens are compared without blank lines and with documents sorted, so
   Helm 3 and 4 pass on the same goldens. `pr.yml`

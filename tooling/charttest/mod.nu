@@ -14,9 +14,13 @@
 # A chart may also add `charts/<name>/tests/configcheck.yaml`:
 #   mountPath: /etc/app          # where the ConfigMaps' files are mounted
 #   commands: [[check, ...], ...] # arguments to the image's entrypoint
+#   requires: {command: [check, --help], contains: --flag} # optional
 # Each passing case's rendered ConfigMaps are then written to one directory,
 # mounted read-only at `mountPath` in the image `Chart.yaml` pins first
 # (`artifacthub.io/images`), and each command must exit 0 there (docker).
+# When the output of `requires.command` in that image lacks
+# `requires.contains`, the chart's config check is skipped with a SKIP line:
+# the chart can add a check its pinned image cannot run yet.
 #
 #   nu tooling/charttest/mod.nu run cloudflared
 #   nu tooling/charttest/mod.nu run --all --update   # rewrite golden files
@@ -134,25 +138,39 @@ def chart-image [chart_dir: path]: nothing -> string {
   open ($chart_dir | path join "Chart.yaml") | get annotations."artifacthub.io/images" | from yaml | first | get image
 }
 
-# Run each command of `check` in `image`, with the files of the ConfigMaps
+# The chart's `tests/configcheck.yaml` plus the `image` it runs in, or null
+# when the check does not run: no such file, CHARTTEST_OFFLINE, or the image
+# fails `requires` (printed as SKIP).
+def config-check [chart_dir: path]: nothing -> oneof<record, nothing> {
+  let file = ($chart_dir | path join "tests" "configcheck.yaml")
+  if ($env.CHARTTEST_OFFLINE? | is-not-empty) or not ($file | path exists) { return null }
+  let check = (open $file | insert image (chart-image $chart_dir))
+  let requires = $check.requires?
+  if $requires == null { return $check }
+  let command = ($requires.command | str join ' ')
+  let out = (run-checked $command { ^docker run --rm --network none $check.image ...$requires.command })
+  if ($out | str contains $requires.contains) { return $check }
+  print $"SKIP  ($chart_dir | path basename) config check: `($command)` in ($check.image) lacks '($requires.contains)'"
+  null
+}
+
+# Run each command of `check` in `check.image`, with the files of the ConfigMaps
 # `out` renders mounted at `check.mountPath`; a render without one is skipped.
-def check-config [out: string, image: string, check: record<mountPath: string, commands: list<list<string>>>]: nothing -> nothing {
+def check-config [out: string, check: record<image: string, mountPath: string, commands: list<list<string>>>]: nothing -> nothing {
   let files = ($out | from yaml --multiple list | where {|doc| $doc.kind? == "ConfigMap" } | each {|doc| $doc.data? | default {} } | reduce --fold {} {|data, all| $all | merge $data })
   if ($files | is-empty) { return }
   let tmp = (mktemp -d --tmpdir)
   try {
     $files | transpose name text | each {|file| $file.text | save -f ($tmp | path join $file.name) } | ignore
     for command in $check.commands {
-      run-checked $"($command | str join ' ')" { ^docker run --rm --network none --volume $"($tmp):($check.mountPath):ro" $image ...$command } | ignore
+      run-checked $"($command | str join ' ')" { ^docker run --rm --network none --volume $"($tmp):($check.mountPath):ro" $check.image ...$command } | ignore
     }
   } finally { rm -rf $tmp }
 }
 
 # Run every case of one chart; returns one result per case.
 def run-chart [chart_dir: path, update: bool]: nothing -> list<record<name: string, ok: bool, error: string>> {
-  let config_check_file = ($chart_dir | path join "tests" "configcheck.yaml")
-  let config_check = if ($env.CHARTTEST_OFFLINE? | is-empty) and ($config_check_file | path exists) { open $config_check_file } else { null }
-  let image = if $config_check != null { chart-image $chart_dir } else { "" }
+  let config_check = (config-check $chart_dir)
   let tmp = (mktemp -d --tmpdir)
   try {
     let pinned = (pin-chart $chart_dir $tmp)
@@ -165,7 +183,7 @@ def run-chart [chart_dir: path, update: bool]: nothing -> list<record<name: stri
           null => {
             check-render $rendered ($chart_dir | path join "tests" "golden" $"($name).yaml") $update
             check-rules $rendered.stdout ($case.ruleTests?)
-            if $config_check != null { check-config $rendered.stdout $image $config_check }
+            if $config_check != null { check-config $rendered.stdout $config_check }
           }
           $expected => { check-error $rendered $expected }
         }
