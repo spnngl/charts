@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Traefik Proxy (IngressRoutes, Middlewares, TLS options, transports).
 
 CRDs are copied verbatim from [traefik/traefik](https://github.com/traefik/traefik)
-at tag [`v3.8.0`](https://github.com/traefik/traefik/tree/v3.8.0) (commit `644b1f19cf031ec079cca10fad0c86e5ab7181b7`),
+at tag [`v3.8.1`](https://github.com/traefik/traefik/tree/v3.8.1) (commit `7f6c396774a2bdd95c708c7fa8e6af1779a4fc7b`),
 path(s) `docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
