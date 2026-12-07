@@ -7,7 +7,7 @@ This product includes software developed by Aqua Security (https://aquasec.com).
 
 The CustomResourceDefinition manifests under templates/ were copied from
   https://github.com/aquasecurity/trivy-operator
-at tag v0.36.1 (commit b40091af2bfba4c90b109fc0817d6c3f49bfc9a4), path(s): deploy/helm/crds
+at tag v0.37.0 (commit afd392c9a699385c68e0956db439d96f09a4f8f2), path(s): deploy/helm/crds
 and modified by https://github.com/spnngl/charts: Helm labels, annotations and templating were
 added; server-side metadata and upstream Helm release metadata were removed.
 Upstream license: Apache-2.0 (see LICENSE in this directory).
