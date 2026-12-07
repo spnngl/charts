@@ -6,8 +6,8 @@ description: >-
   CustomResourceDefinitions for Traefik Proxy (IngressRoutes, Middlewares, TLS
   options, transports)
 type: application
-version: 3.8.0
-appVersion: 3.8.0
+version: 3.8.1
+appVersion: 3.8.1
 kubeVersion: ">=1.25.0-0"
 home: https://traefik.io
 icon: >-
@@ -85,13 +85,13 @@ annotations:
         Upstream CRD source
         (docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml)
       url: >-
-        https://github.com/traefik/traefik/tree/v3.8.0/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
+        https://github.com/traefik/traefik/tree/v3.8.1/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml
     - name: Chart source
       url: https://github.com/spnngl/charts/tree/main/charts/traefik-crds
     - name: Verify signature and attestations
       url: https://github.com/spnngl/charts#verifying-what-you-install
   charts.spnngl.io/upstream-repo: https://github.com/traefik/traefik
-  charts.spnngl.io/upstream-tag: v3.8.0
-  charts.spnngl.io/upstream-commit: 644b1f19cf031ec079cca10fad0c86e5ab7181b7
+  charts.spnngl.io/upstream-tag: v3.8.1
+  charts.spnngl.io/upstream-commit: 7f6c396774a2bdd95c708c7fa8e6af1779a4fc7b
   artifacthub.io/changes: |
-    - Upstream CRDs updated from v3.7.19 to v3.8.0
+    - Upstream CRDs updated from v3.8.0 to v3.8.1
