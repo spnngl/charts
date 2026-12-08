@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Cluster API core (clusters, machines, ClusterClass, IPAM, runtime extensions).
 
 CRDs are copied verbatim from [kubernetes-sigs/cluster-api](https://github.com/kubernetes-sigs/cluster-api)
-at tag [`v1.14.4`](https://github.com/kubernetes-sigs/cluster-api/tree/v1.14.4) (commit `4356c154f4a76b8939748ef7ebc2d0793ffe47e8`),
+at tag [`v1.15.0`](https://github.com/kubernetes-sigs/cluster-api/tree/v1.15.0) (commit `ae53028508d2cb69a9b68a6941e45d1e078be6ca`),
 path(s) `core/config/crd/bases`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
