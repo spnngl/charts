@@ -2,10 +2,7 @@
 "apiVersion": "apiextensions.k8s.io/v1",
 "kind": "CustomResourceDefinition",
 "metadata": {
-"annotations": {
-{{- with include "cluster-api-crds.crdAnnotations" . | trimPrefix "{" | trimSuffix "}" }}{{ . }},{{- end }}
-"controller-gen.kubebuilder.io/version": "v0.21.0"
-},
+{{- with include "cluster-api-crds.crdAnnotations" . | fromJson }}"annotations": {{ toJson . }},{{- end }}
 "name": "machinedeployments.cluster.x-k8s.io",
 "labels": {
 {{ include "cluster-api-crds.crdLabels" . | trimPrefix "{" | trimSuffix "}" }}
@@ -389,7 +386,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "nodeDeletionTimeout": {
-"description": "nodeDeletionTimeout defines how long the controller will attempt to delete the Node that the Machine\nhosts after the Machine is marked for deletion. A duration of 0 will retry deletion indefinitely.\nDefaults to 10 seconds.",
+"description": "nodeDeletionTimeout defines how long the controller will attempt to delete the Node that the Machine\nhosts, measured from when the deletion of the Node started. A duration of 0 will retry deletion indefinitely.\nDefaults to 10 seconds.",
 "type": "string"
 },
 "nodeDrainTimeout": {
@@ -869,7 +866,7 @@
 "type": "object"
 },
 "paused": {
-"description": "paused indicates that the deployment is paused.",
+"description": "paused when set to true indicates that the MachineDeployment should halt\nrolling out changes to its Machines.\n\nWhen only the rollout is paused, other changes such as scaling up, down or remediation are still allowed.",
 "type": "boolean"
 },
 "remediation": {
@@ -952,7 +949,14 @@
 "required": [
 "type"
 ],
-"type": "object"
+"type": "object",
+"x-kubernetes-validations": [
+{
+"message": "rollingUpdate can only be set if type is RollingUpdate",
+"optionalOldSelf": true,
+"rule": "(oldSelf.hasValue() && self == oldSelf.value()) || !has(self.rollingUpdate) || self.type == 'RollingUpdate'"
+}
+]
 }
 },
 "type": "object"
@@ -1084,7 +1088,7 @@
 "minProperties": 1,
 "properties": {
 "nodeDeletionTimeoutSeconds": {
-"description": "nodeDeletionTimeoutSeconds defines how long the controller will attempt to delete the Node that the Machine\nhosts after the Machine is marked for deletion. A duration of 0 will retry deletion indefinitely.\nDefaults to 10 seconds.",
+"description": "nodeDeletionTimeoutSeconds defines how long the controller will attempt to delete the Node that the Machine\nhosts, measured from when the deletion of the Node started. A duration of 0 will retry deletion indefinitely.\nDefaults to 10 seconds.",
 "format": "int32",
 "minimum": 0,
 "type": "integer"
