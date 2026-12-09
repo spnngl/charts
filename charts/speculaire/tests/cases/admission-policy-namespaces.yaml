@@ -1,0 +1,5 @@
+values:
+  admissionPolicy:
+    namespaces: [kube-system, monitoring]
+  gate:
+    tolerateAnnotation: example.com/tolerate

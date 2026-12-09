@@ -2,6 +2,26 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "properties": {
+    "admissionPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Render a ValidatingAdmissionPolicy and its binding that deny a pod setting `gate.tolerateAnnotation` outside the release namespace and `namespaces`: a pod with the annotation starts ungated while the agent is down, so only the namespaces listed may set it. They check CREATE and UPDATE of pods; an update that keeps the annotation's value passes. Off: anyone who can create a pod can make it start ungated.",
+          "type": "boolean"
+        },
+        "namespaces": {
+          "description": "Namespaces, besides the release namespace, whose pods may set the annotation. `kube-system` holds the static control-plane pods, which the runtime may need to start while the gate is down. Another release of this chart in another namespace (one per runtime) needs its namespace listed here, and this release's namespace listed in its own.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "config": {
       "additionalProperties": false,
       "properties": {

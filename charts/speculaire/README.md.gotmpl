@@ -38,6 +38,12 @@ helm install speculaire oci://ghcr.io/spnngl/charts/speculaire --version <versio
   `nri_validator_tolerate_missing_plugins_annotation` under
   `[crio.nri.default_validator]`. Otherwise a node whose agent stops cannot
   start it again.
+- A pod carrying that annotation starts ungated while the agent is down. A
+  ValidatingAdmissionPolicy (`admissionPolicy.enabled`, on by default)
+  denies it to pods outside the release namespace and
+  `admissionPolicy.namespaces` (`kube-system`, where the static
+  control-plane pods live). Installing it needs the right to create
+  cluster-scoped admission policies.
 - CRI-O: set `auto_reload_registries = true` under `[crio.image]`. The
   `configure` init container writes `registries.conf.d/99-speculaire.conf`
   but cannot run `systemctl reload crio` from a pod.
