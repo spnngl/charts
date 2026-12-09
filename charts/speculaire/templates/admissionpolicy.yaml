@@ -1,0 +1,50 @@
+{{- /*
+A pod carrying gate.tolerateAnnotation starts ungated while the agent is down,
+so only the release namespace and admissionPolicy.namespaces may set it. An
+UPDATE that keeps the value passes: a pod admitted before the policy can still
+lose its finalizers.
+*/}}
+{{- if .Values.admissionPolicy.enabled }}
+{{- $name := printf "%s-tolerate-annotation" (include "speculaire.fullname" . | trunc 42 | trimSuffix "-") }}
+{{- $key := .Values.gate.tolerateAnnotation }}
+{{- $namespaces := prepend .Values.admissionPolicy.namespaces .Release.Namespace | uniq }}
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  labels:
+    {{- include "speculaire.labels" . | nindent 4 }}
+  name: {{ $name }}
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            {{- toYaml $namespaces | nindent 12 }}
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "!variables.value.hasValue() || (variables.old.hasValue() && variables.old.value() == variables.value.value())"
+      message: {{ printf "only pods in the namespaces %s may set the annotation %s (speculaire chart, admissionPolicy.namespaces)" (join ", " $namespaces) $key | quote }}
+      reason: Forbidden
+  variables:
+    - expression: {{ printf "request.operation == 'UPDATE' ? oldObject.metadata.?annotations[?'%s'] : optional.none()" $key | quote }}
+      name: old
+    - expression: {{ printf "object.metadata.?annotations[?'%s']" $key | quote }}
+      name: value
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  labels:
+    {{- include "speculaire.labels" . | nindent 4 }}
+  name: {{ $name }}
+spec:
+  policyName: {{ $name }}
+  validationActions: [Deny]
+{{- end }}

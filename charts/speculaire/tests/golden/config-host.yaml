@@ -1,4 +1,55 @@
 ---
+# Source: speculaire/templates/admissionpolicy.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  labels:
+    app.kubernetes.io/instance: speculaire
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speculaire
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: speculaire-0.0.0
+  name: speculaire-tolerate-annotation
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - speculaire
+            - kube-system
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "!variables.value.hasValue() || (variables.old.hasValue() && variables.old.value() == variables.value.value())"
+      message: "only pods in the namespaces speculaire, kube-system may set the annotation speculaire.spnngl.github.io/tolerate-missing-plugins (speculaire chart, admissionPolicy.namespaces)"
+      reason: Forbidden
+  variables:
+    - expression: "request.operation == 'UPDATE' ? oldObject.metadata.?annotations[?'speculaire.spnngl.github.io/tolerate-missing-plugins'] : optional.none()"
+      name: old
+    - expression: "object.metadata.?annotations[?'speculaire.spnngl.github.io/tolerate-missing-plugins']"
+      name: value
+---
+# Source: speculaire/templates/admissionpolicy.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: speculaire
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speculaire
+    app.kubernetes.io/version: "0.0.0"
+    helm.sh/chart: speculaire-0.0.0
+  name: speculaire-tolerate-annotation
+spec:
+  policyName: speculaire-tolerate-annotation
+  validationActions: [Deny]
+---
 # Source: speculaire/templates/daemonset.yaml
 apiVersion: apps/v1
 kind: DaemonSet

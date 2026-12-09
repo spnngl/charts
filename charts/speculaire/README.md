@@ -38,6 +38,12 @@ helm install speculaire oci://ghcr.io/spnngl/charts/speculaire --version <versio
   `nri_validator_tolerate_missing_plugins_annotation` under
   `[crio.nri.default_validator]`. Otherwise a node whose agent stops cannot
   start it again.
+- A pod carrying that annotation starts ungated while the agent is down. A
+  ValidatingAdmissionPolicy (`admissionPolicy.enabled`, on by default)
+  denies it to pods outside the release namespace and
+  `admissionPolicy.namespaces` (`kube-system`, where the static
+  control-plane pods live). Installing it needs the right to create
+  cluster-scoped admission policies.
 - CRI-O: set `auto_reload_registries = true` under `[crio.image]`. The
   `configure` init container writes `registries.conf.d/99-speculaire.conf`
   but cannot run `systemctl reload crio` from a pod.
@@ -260,6 +266,8 @@ Kubernetes: `>=1.33.0-0`
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| admissionPolicy.enabled | bool | `true` | Render a ValidatingAdmissionPolicy and its binding that deny a pod setting `gate.tolerateAnnotation` outside the release namespace and `namespaces`: a pod with the annotation starts ungated while the agent is down, so only the namespaces listed may set it. They check CREATE and UPDATE of pods; an update that keeps the annotation's value passes. Off: anyone who can create a pod can make it start ungated. |
+| admissionPolicy.namespaces | list | `["kube-system"]` | Namespaces, besides the release namespace, whose pods may set the annotation. `kube-system` holds the static control-plane pods, which the runtime may need to start while the gate is down. Another release of this chart in another namespace (one per runtime) needs its namespace listed here, and this release's namespace listed in its own. |
 | config.policy | string | `""` | Image policy (`policy.yaml`, at the default `verify.policy`). Empty: no file, so no policy. |
 | config.source | string | `"configMap"` | Where the agent reads its config. `configMap`: the chart writes `toml`, `policy` and `trustedRoot` to a ConfigMap mounted as the directory `/etc/speculaire`. `host`: each node's own `/etc/speculaire` (read-only), and the three values below must stay empty. |
 | config.toml | string | `""` | Agent config (`config.toml`), a TOML string: the agent's defaults apply to every key left out (`packaging/config.toml` in spnngl/speculaire lists them). A string, not a map, because Helm turns every number into a float. The reflectors get the same text after `role = "reflector"`, so `role` is chart-owned. Live keys reload within `config.poll_interval` after the kubelet syncs the ConfigMap (about a minute); restart keys need `kubectl rollout restart`. Set `reflector.url` for the agents to find their peers, and `reflector.members` to every reflector, the same list on each, as tables: `[reflector]`, `url = "https://reflector.example:7483"`, `members = [{ node = "cp-1", address = "10.0.0.1:7483" }, { node = "cp-2", address = "10.0.0.2:7483" }]`. |
