@@ -3,10 +3,10 @@ apiVersion: v2
 name: speculaire
 description: Spéculaire node agent (registry mirror, P2P image distribution and NRI image-verification gate) and its reflectors, as two DaemonSets
 type: application
-version: 0.6.0
+version: 0.7.0
 # renovate: datasource=docker depName=ghcr.io/spnngl/images/speculaire
 appVersion: "0.1.3"
-kubeVersion: ">=1.33.0-0"
+kubeVersion: ">=1.35.0-0"
 home: https://github.com/spnngl/speculaire
 icon: https://avatars.githubusercontent.com/u/32701669?s=200
 sources:
