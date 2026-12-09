@@ -80,9 +80,16 @@
             ]
         },
         {
-            "description": "speculaire: the image runs as root on every node and gates every container start, so its updates are merged by hand (one per speculaire release, once spnngl/images has built it).",
+            "description": "speculaire: the image runs as root on every node and gates every container start, so its updates are merged by hand (one per speculaire release, once spnngl/images has built it). A speculaire minor bumps the chart's minor, a patch its patch (speculaire's D266).",
             "matchDepNames": ["ghcr.io/spnngl/images/speculaire"],
-            "automerge": false
+            "automerge": false,
+            "bumpVersions": [
+                {
+                    "filePatterns": ["{{packageFileDir}}/Chart.yaml"],
+                    "bumpType": "{{#if isMinor}}minor{{else}}patch{{/if}}",
+                    "matchStrings": ["\\nversion:\\s*(?<version>[^\\s]+)"]
+                }
+            ]
         },
         {
             "description": "cloudflared: calver (major = year), automerge majors too.",
