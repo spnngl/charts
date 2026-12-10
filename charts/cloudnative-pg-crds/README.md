@@ -5,7 +5,7 @@
 CustomResourceDefinitions for CloudNativePG (PostgreSQL clusters, backups, poolers, databases, publications, subscriptions, image catalogs).
 
 CRDs are copied verbatim from [cloudnative-pg/cloudnative-pg](https://github.com/cloudnative-pg/cloudnative-pg)
-at tag [`v1.30.2`](https://github.com/cloudnative-pg/cloudnative-pg/tree/v1.30.2) (commit `30cca36d32328a78dc96c51db966ce629d5b72db`),
+at tag [`v1.31.0`](https://github.com/cloudnative-pg/cloudnative-pg/tree/v1.31.0) (commit `54fbfc4b2140883a972342df6242966cdf62049e`),
 path(s) `config/crd/bases`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
