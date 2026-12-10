@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Flux (sources, kustomizations, Helm releases, notifications, image automation, artifact generators).
 
 CRDs are copied verbatim from [fluxcd/flux2](https://github.com/fluxcd/flux2)
-at tag [`v2.10.1`](https://github.com/fluxcd/flux2/tree/v2.10.1) (commit `23dcfe98fe672acdf44ecd9c60cbac41b57f5de8`),
+at tag [`v2.10.2`](https://github.com/fluxcd/flux2/tree/v2.10.2) (commit `efb8df68d7ecc2ad693d86f8472d27f6b65236ac`),
 path(s) `manifests/crds`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
