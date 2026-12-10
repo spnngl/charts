@@ -4,8 +4,3 @@ mountPath: /etc/speculaire
 commands:
   - [check-config, --no-node, /etc/speculaire/config.toml]
   - [check-config, --no-node, /etc/speculaire/reflector.toml]
-# `--no-node` comes with speculaire 0.2.0 (spnngl/speculaire#383): the check
-# skips while the chart pins an older image.
-requires:
-  command: [check-config, --help]
-  contains: --no-node
