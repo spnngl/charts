@@ -1,6 +1,6 @@
 The CustomResourceDefinition manifests under templates/ were copied from
   https://github.com/argoproj/argo-cd
-at tag v3.6.4 (commit 79451a971995f2e3d61cb6dd222755f78c172afd), path(s): manifests/crds
+at tag v3.6.6 (commit 3d73af9026d331c8f939192cf76d7114dd39d8b7), path(s): manifests/crds
 and modified by https://github.com/spnngl/charts: Helm labels, annotations and templating were
 added; server-side metadata and upstream Helm release metadata were removed.
 Upstream license: Apache-2.0 (see LICENSE in this directory).
