@@ -217,6 +217,7 @@ The pods mount node directories, each at its node path:
 | `/var/lib/containerd/io.containerd.content.v1.content` or `/var/lib/containers/storage/overlay-images` | read-only | images the node holds, served to peers |
 | `/var/lib/kubelet/pki` | read-only | node identity (a directory: the kubelet rotates the certificate behind a symlink) |
 | `/etc/kubernetes/pki/ca.crt` | read-only | cluster CA, this file only |
+| `/etc/resolv.conf` | read-only | the node's resolver, as the runtime uses it |
 | `/var/lib/speculaire`, `/run/speculaire` | read-write | the agent's state and cache |
 | `/etc/speculaire` | read-only | `config.source: host` only |
 | `hostTrustStore.paths` (`/etc/ssl/certs`, `/etc/pki/ca-trust/extracted`) | read-only | the node's CA trust store, `hostTrustStore.enabled` only |
@@ -238,9 +239,12 @@ Other directories of containerd's `config_path` (for example
 The pods use the host network: the mirror listens on `127.0.0.1:7480`, the
 status listener (`/livez`, `/readyz`, `/metrics`) on port 7482, the peer API
 on port 7481 and the reflectors on port 7483, each a port of the node
-(`config.toml` moves them). DNS is `ClusterFirst`, which on the host network
-is the node's resolver: the agent, which CoreDNS pulls through, does not
-depend on cluster DNS.
+(`config.toml` moves them). DNS is the node's own: the pods mount its
+`/etc/resolv.conf` over the kubelet's `resolvConf`, so the agent resolves
+the registry config's hosts as the runtime does, a systemd-resolved stub on
+`127.0.0.53` included, and does not depend on cluster DNS, which CoreDNS
+pulls through. `dnsPolicy` stays `ClusterFirst`, which on the host network
+is the kubelet's `resolvConf` before the mount.
 
 ## Compatibility
 
