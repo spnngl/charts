@@ -44,7 +44,7 @@ metadata:
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
     helm.sh/hook-weight: "0"
     {{- end }}
-    ignore-check.kube-linter.io/dnsconfig-options: "With hostNetwork and dnsPolicy ClusterFirst the kubelet gives the pod the node's resolver: the agent, which CoreDNS pulls through, must not depend on cluster DNS."
+    ignore-check.kube-linter.io/dnsconfig-options: "With hostNetwork and dnsPolicy ClusterFirst the pod gets no cluster DNS, and it mounts the node's /etc/resolv.conf: the agent, which CoreDNS pulls through, resolves the registry config's hosts as the runtime does."
     ignore-check.kube-linter.io/host-network: "The agent serves the node's runtime: its mirror listens on the node's loopback and its peer API on the node's address."
     {{- if $hook }}
     ignore-check.kube-linter.io/no-liveness-probe: "The container only sleeps until Helm deletes the hook."
@@ -55,7 +55,7 @@ metadata:
     {{- end }}
     ignore-check.kube-linter.io/non-isolated-pod: "A host-network pod is not subject to NetworkPolicy."
     ignore-check.kube-linter.io/run-as-non-root: "The agent writes the runtime's root-owned registry config and connects to the root-only runtime and NRI sockets."
-    ignore-check.kube-linter.io/sensitive-host-mounts: "The agent reads the runtime config, the kubelet client certificate and the cluster CA, each its own read-only mount; it writes only the runtime's registry directories."
+    ignore-check.kube-linter.io/sensitive-host-mounts: "The agent reads the runtime config, the node's resolv.conf, the kubelet client certificate and the cluster CA, each its own read-only mount; it writes only the runtime's registry directories."
     ignore-check.kube-linter.io/writable-host-mount: "configure writes the mirror entry into the runtime's registry directories; the agent keeps its state in /var/lib/speculaire and /run/speculaire."
   labels:
     {{- toYaml $labels | nindent 4 }}
