@@ -121,13 +121,17 @@ Directories, never sockets: a runtime restart makes a new socket, and a socket
 mount keeps the dead inode. /var/lib/kubelet/pki is a directory too: the
 kubelet repoints its kubelet-client-current.pem symlink on rotation. Of the
 cluster PKI only ca.crt: on a control-plane node the directory holds the CA
-and etcd keys. Returns a YAML list of {name, path, type, readOnly}.
+and etcd keys. /etc/resolv.conf over the kubelet's copy: the runtime
+resolves the registry config's hosts with the node's resolver, which a
+host-network pod reaches even on loopback (D277 in spnngl/speculaire).
+Returns a YAML list of {name, path, type, readOnly}.
 */}}
 {{- define "speculaire.hostPaths" -}}
 {{- $paths := list
   (dict "name" "nri" "path" "/var/run/nri" "type" "DirectoryOrCreate" "readOnly" true)
   (dict "name" "kubelet-pki" "path" "/var/lib/kubelet/pki" "type" "Directory" "readOnly" true)
   (dict "name" "cluster-ca" "path" "/etc/kubernetes/pki/ca.crt" "type" "File" "readOnly" true)
+  (dict "name" "resolv-conf" "path" "/etc/resolv.conf" "type" "File" "readOnly" true)
   (dict "name" "state" "path" "/var/lib/speculaire" "type" "DirectoryOrCreate" "readOnly" false)
   (dict "name" "run" "path" "/run/speculaire" "type" "DirectoryOrCreate" "readOnly" false) }}
 {{- if eq .Values.runtime "containerd" }}
