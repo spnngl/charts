@@ -3,9 +3,9 @@ apiVersion: v2
 name: cloudflared
 description: Cloudflare Tunnel connector (cloudflared) running as a hardened, highly available Deployment
 type: application
-version: 0.2.10
+version: 0.2.11
 # renovate: datasource=docker depName=docker.io/cloudflare/cloudflared
-appVersion: "2026.11.2"
+appVersion: "2026.12.0"
 kubeVersion: ">=1.33.0-0"
 home: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
 icon: https://avatars.githubusercontent.com/u/314135?s=200
@@ -26,7 +26,7 @@ annotations:
   # cloudflared.image). Renovate updates tag and digest together.
   artifacthub.io/images: |
     - name: cloudflared
-      image: docker.io/cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+      image: docker.io/cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
   artifacthub.io/links: |-
     - name: Upstream project
       url: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/
