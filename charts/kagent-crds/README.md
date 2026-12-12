@@ -5,7 +5,7 @@
 CustomResourceDefinitions for kagent (agents, agent and sandbox templates, harnesses, model configs, egress policies, remote MCP servers).
 
 CRDs are copied verbatim from [kagent-dev/kagent](https://github.com/kagent-dev/kagent)
-at tag [`v1.0.1`](https://github.com/kagent-dev/kagent/tree/v1.0.1) (commit `558e3d761d8ed2b0d23bfef1867a9d1915210121`),
+at tag [`v1.0.2`](https://github.com/kagent-dev/kagent/tree/v1.0.2) (commit `f718be28e078327d30153460bdda8457232daa05`),
 path(s) `helm/kagent-crds/templates`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
