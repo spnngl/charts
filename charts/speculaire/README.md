@@ -270,7 +270,7 @@ on are in its
 
 ## Requirements
 
-Kubernetes: `>=1.35.0-0`
+Kubernetes: `>=1.36.0-0`
 
 ## Values
 
