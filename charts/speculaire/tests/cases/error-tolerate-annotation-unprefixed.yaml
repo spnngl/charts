@@ -1,0 +1,5 @@
+values:
+  gate:
+    tolerateAnnotation: tolerate-missing-plugins.noderesource.dev
+expect:
+  error: tolerateAnnotation
