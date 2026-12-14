@@ -27,14 +27,14 @@ spec:
         operations: ["CREATE", "UPDATE"]
         resources: ["pods"]
   validations:
-    - expression: "!variables.value.hasValue() || (variables.old.hasValue() && variables.old.value() == variables.value.value())"
-      message: "only pods in the namespaces speculaire, kube-system, monitoring may set the annotation example.com/tolerate (speculaire chart, admissionPolicy.namespaces)"
+    - expression: "variables.keys.all(k, k in variables.old && variables.old[k] == object.metadata.annotations[k])"
+      message: "only pods in the namespaces speculaire, kube-system, monitoring may set the annotation example.com/tolerate or a key under example.com/tolerate/ (speculaire chart, admissionPolicy.namespaces)"
       reason: Forbidden
   variables:
-    - expression: "request.operation == 'UPDATE' ? oldObject.metadata.?annotations[?'example.com/tolerate'] : optional.none()"
+    - expression: "object.metadata.?annotations.orValue({}).filter(k, k == 'example.com/tolerate' || k.startsWith('example.com/tolerate/'))"
+      name: keys
+    - expression: "request.operation == 'UPDATE' ? oldObject.metadata.?annotations.orValue({}) : {}"
       name: old
-    - expression: "object.metadata.?annotations[?'example.com/tolerate']"
-      name: value
 ---
 # Source: speculaire/templates/admissionpolicy.yaml
 apiVersion: admissionregistration.k8s.io/v1

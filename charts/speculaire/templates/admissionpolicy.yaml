@@ -1,8 +1,11 @@
 {{- /*
 A pod carrying gate.tolerateAnnotation starts ungated while the agent is down,
-so only the release namespace and admissionPolicy.namespaces may set it. An
-UPDATE that keeps the value passes: a pod admitted before the policy can still
-lose its finalizers.
+so only the release namespace and admissionPolicy.namespaces may set it. NRI
+also reads the key followed by /pod or /container.<name>
+(pkg/plugin/annotations.go, containerd/nri v0.12.5), so the policy denies
+every key starting with the key and a slash too. An UPDATE that keeps each
+such value passes: a pod admitted before the policy can still lose its
+finalizers.
 */}}
 {{- if .Values.admissionPolicy.enabled }}
 {{- $name := printf "%s-tolerate-annotation" (include "speculaire.fullname" . | trunc 42 | trimSuffix "-") }}
@@ -29,14 +32,14 @@ spec:
         operations: ["CREATE", "UPDATE"]
         resources: ["pods"]
   validations:
-    - expression: "!variables.value.hasValue() || (variables.old.hasValue() && variables.old.value() == variables.value.value())"
-      message: {{ printf "only pods in the namespaces %s may set the annotation %s (speculaire chart, admissionPolicy.namespaces)" (join ", " $namespaces) $key | quote }}
+    - expression: "variables.keys.all(k, k in variables.old && variables.old[k] == object.metadata.annotations[k])"
+      message: {{ printf "only pods in the namespaces %s may set the annotation %s or a key under %s/ (speculaire chart, admissionPolicy.namespaces)" (join ", " $namespaces) $key $key | quote }}
       reason: Forbidden
   variables:
-    - expression: {{ printf "request.operation == 'UPDATE' ? oldObject.metadata.?annotations[?'%s'] : optional.none()" $key | quote }}
+    - expression: {{ printf "object.metadata.?annotations.orValue({}).filter(k, k == '%s' || k.startsWith('%s/'))" $key $key | quote }}
+      name: keys
+    - expression: "request.operation == 'UPDATE' ? oldObject.metadata.?annotations.orValue({}) : {}"
       name: old
-    - expression: {{ printf "object.metadata.?annotations[?'%s']" $key | quote }}
-      name: value
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding

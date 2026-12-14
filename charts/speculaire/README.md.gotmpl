@@ -14,12 +14,20 @@ which peers hold which image. Nodes labelled
 
 ## Install
 
-Install into `kube-system`, next to the other node components: its Pod
-Security level allows the host network and host directories the pods need
-(another namespace must be labelled `pod-security.kubernetes.io/enforce=privileged`).
+Install into a namespace of its own, labelled
+`pod-security.kubernetes.io/enforce=privileged` for the host network and
+host directories the pods need. Whoever may create pods, add ephemeral
+containers, exec or attach, or change the DaemonSets or the ConfigMap in that
+namespace controls every node and can read its kubelet key
+([security](https://github.com/spnngl/speculaire/blob/main/docs/security.md#actors)):
+keep those rights to the cluster's admins. `kube-system` works too, but
+shares them with every other node component, and the uninstall hook can
+then list all of its pods.
 
 ```sh
-helm install speculaire oci://ghcr.io/spnngl/charts/speculaire --version <version> -n kube-system \
+kubectl create namespace speculaire
+kubectl label namespace speculaire pod-security.kubernetes.io/enforce=privileged
+helm install speculaire oci://ghcr.io/spnngl/charts/speculaire --version <version> -n speculaire \
   --set runtime=containerd \
   --set-file config.toml=config.toml \
   --set-file config.policy=policy.yaml
@@ -31,7 +39,8 @@ helm install speculaire oci://ghcr.io/spnngl/charts/speculaire --version <versio
 - The runtime must have NRI enabled. Before making it require `speculaire`
   (containerd `required_plugins`, CRI-O `nri_validator_required_plugins`),
   set the key of `gate.tolerateAnnotation`
-  (`speculaire.spnngl.github.io/tolerate-missing-plugins` by default), which
+  (`speculaire.spnngl.github.io/tolerate-missing-plugins` by default, always
+  `<domain>/<name>`), which
   the chart puts on both pods, in the runtime's NRI `default_validator`:
   containerd `tolerate_missing_plugins_annotation` under
   `[plugins.'io.containerd.nri.v1.nri'.default_validator]`, CRI-O
@@ -40,7 +49,8 @@ helm install speculaire oci://ghcr.io/spnngl/charts/speculaire --version <versio
   start it again.
 - A pod carrying that annotation starts ungated while the agent is down. A
   ValidatingAdmissionPolicy (`admissionPolicy.enabled`, on by default)
-  denies it to pods outside the release namespace and
+  denies it, and the `<key>/pod` and `<key>/container.<name>` forms NRI also
+  reads, to pods outside the release namespace and
   `admissionPolicy.namespaces` (`kube-system`, where the static
   control-plane pods live). Installing it needs the right to create
   cluster-scoped admission policies.
@@ -116,8 +126,9 @@ The default image is `appVersion` pinned by the digest recorded in the
 Renovate's chart manager moves `appVersion`, the tag and the digest in one
 PR, merged by hand.
 
-Setting `image.tag` drops that digest; add `image.digest` to pin
-the tag again (`image.digest` without `image.tag` is an error). The agents,
+Setting `image.tag`, or another `image.repository`, drops that digest; add
+`image.digest` to pin the tag again (`image.digest` without `image.tag` is
+an error). The install notes warn of an image without a digest. The agents,
 the reflectors and the init container run the same image, except that
 `reflector.image.tag` (and `digest`) moves the reflectors alone.
 
@@ -141,18 +152,30 @@ two DaemonSets: an upgrade that changes the peer protocol takes two commands,
 the first rolling the reflectors alone:
 
 ```sh
-helm upgrade speculaire <chart> -n kube-system --reuse-values --wait --set reflector.image.tag=<new>
-helm upgrade speculaire <chart> -n kube-system --reuse-values --wait --set image.tag=<new> --set reflector.image.tag=null
+helm upgrade speculaire <chart> -n <namespace> --reuse-values --wait \
+  --set reflector.image.tag=<new> --set reflector.image.digest=<digest>
+helm upgrade speculaire <chart> -n <namespace> --reuse-values --wait \
+  --set image.tag=<new> --set image.digest=<digest> \
+  --set reflector.image.tag=null --set reflector.image.digest=null
 ```
 
 The second leaves the reflectors' image as it is, so only the agents roll.
+`<digest>` is the image index's, from the release or
+`oras manifest fetch --descriptor ghcr.io/spnngl/images/speculaire:<new>`.
+
+From 0.9 to 0.10: `gate.tolerateAnnotation` must have a prefix
+(`<domain>/<name>`): NRI also reads `<key>/pod` and `<key>/container.<name>`,
+which a prefix makes invalid annotation keys. With an unprefixed key, set a
+prefixed one in both the runtime's NRI validator and the chart; until both
+match, a node whose runtime requires `speculaire` cannot restart its agent.
 
 ## Uninstall
 
 `helm uninstall` first runs `speculaire unconfigure` on every node that runs
 a pod of the chart, in a `pre-delete` hook: a DaemonSet per component runs
 it in an init container, and a pod waits for both, as a ServiceAccount that
-may read them and list the namespace's pods. The nodes are then as before
+may read them and list the namespace's pods (all of `kube-system`'s, if the
+release is there: RBAC cannot narrow a list by label). The nodes are then as before
 the install (no mirror entry in the runtime's registry config, no mirror
 certificates, no image pinned by the agent), and Helm deletes the agents.
 

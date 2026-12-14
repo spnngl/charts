@@ -6,7 +6,7 @@
       "additionalProperties": false,
       "properties": {
         "enabled": {
-          "description": "Render a ValidatingAdmissionPolicy and its binding that deny a pod setting `gate.tolerateAnnotation` outside the release namespace and `namespaces`: a pod with the annotation starts ungated while the agent is down, so only the namespaces listed may set it. They check CREATE and UPDATE of pods; an update that keeps the annotation's value passes. Off: anyone who can create a pod can make it start ungated.",
+          "description": "Render a ValidatingAdmissionPolicy and its binding that deny a pod setting `gate.tolerateAnnotation`, or a key starting with it and `/`, outside the release namespace and `namespaces`: a pod with the annotation starts ungated while the agent is down, so only the namespaces listed may set it. They check CREATE and UPDATE of pods; an update that keeps each such annotation's value passes. Off: anyone who can create a pod can make it start ungated.",
           "type": "boolean"
         },
         "namespaces": {
@@ -73,9 +73,9 @@
       "additionalProperties": false,
       "properties": {
         "tolerateAnnotation": {
-          "description": "Pod annotation that lets the runtime start the speculaire pods while the gate is down. Set the same key in the runtime's NRI validator: containerd `tolerate_missing_plugins_annotation` under `[plugins.'io.containerd.nri.v1.nri'.default_validator]`, CRI-O `nri_validator_tolerate_missing_plugins_annotation` under `[crio.nri.default_validator]`. Without it, a node whose runtime requires `speculaire` cannot restart the agent that serves the requirement. The chart sets it to `\"true\"` on both pods.",
+          "description": "Pod annotation that lets the runtime start the speculaire pods while the gate is down. Set the same key in the runtime's NRI validator: containerd `tolerate_missing_plugins_annotation` under `[plugins.'io.containerd.nri.v1.nri'.default_validator]`, CRI-O `nri_validator_tolerate_missing_plugins_annotation` under `[crio.nri.default_validator]`. Without it, a node whose runtime requires `speculaire` cannot restart the agent that serves the requirement. The chart sets it to `\"true\"` on both pods. The key needs a prefix (`\u003cdomain\u003e/\u003cname\u003e`): NRI also reads `\u003ckey\u003e/pod` and `\u003ckey\u003e/container.\u003cname\u003e`, which a prefixed key makes invalid annotation keys.",
           "minLength": 1,
-          "pattern": "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/[A-Za-z0-9]([-A-Za-z0-9_.]*[A-Za-z0-9])?$",
           "type": "string"
         }
       },

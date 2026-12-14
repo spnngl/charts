@@ -11,6 +11,14 @@ privileged pods (kube-system does):
 Check the pods:
 
   kubectl -n {{ .Release.Namespace }} get pods -l {{ include "speculaire.selectorLabels" . | replace ": " "=" | replace "\n" "," }}
+{{- range $image := list (include "speculaire.image" .) (include "speculaire.reflectorImage" .) | uniq }}
+{{- if not (contains "@" $image) }}
+
+WARNING: {{ $image }} has no digest: whoever can push that tag chooses what
+the privileged pods run. Set image.digest, and reflector.image.digest with
+reflector.image.tag.
+{{- end }}
+{{- end }}
 {{- if eq .Values.config.source "configMap" }}
 
 Live config keys reload within config.poll_interval after the kubelet syncs
