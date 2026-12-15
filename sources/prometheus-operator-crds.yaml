@@ -14,7 +14,7 @@ version:
   # pattern excludes them and pre-releases.
   tagPattern: '^v(\d+\.\d+\.\d+)$'
   allow: all
-  current: v0.95.2
+  current: v0.96.0
 sources:
   # controller-gen output, also what prometheus-community's
   # prometheus-operator-crds chart ships. The sibling `-crd-full` directory

@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Prometheus Operator (Prometheus, Alertmanager, ServiceMonitor, PodMonitor, PrometheusRule and related monitoring.coreos.com resources).
 
 CRDs are copied from [prometheus-operator/prometheus-operator](https://github.com/prometheus-operator/prometheus-operator)
-at tag [`v0.95.2`](https://github.com/prometheus-operator/prometheus-operator/tree/v0.95.2) (commit `a77fdf1862a4b99af15373607435d93af40d1646`),
+at tag [`v0.96.0`](https://github.com/prometheus-operator/prometheus-operator/tree/v0.96.0) (commit `58a89e91664749654874a06d26cb654755efb48e`),
 path(s) `example/prometheus-operator-crd`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
