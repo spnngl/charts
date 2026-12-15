@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Agent Substrate (sandbox configs, worker pools, CSI driver configs).
 
 CRDs are copied verbatim from [agent-substrate/substrate](https://github.com/agent-substrate/substrate)
-at tag [`v1.0.1`](https://github.com/agent-substrate/substrate/tree/v1.0.1) (commit `20778a6dbb01f13024642851bb592bf67c9fec05`),
+at tag [`v1.1.0`](https://github.com/agent-substrate/substrate/tree/v1.1.0) (commit `16a64bfcacc70d0c151d3a4be810fe87632f34a5`),
 path(s) `manifests/ate-install/generated`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
@@ -30,9 +30,9 @@ helm install agent-substrate oci://ghcr.io/spnngl/charts/agent-substrate-crds --
 or, on older Helm, hand them over first (replace `<release>` and `<namespace>`):
 
 ```sh
-kubectl annotate crd csidriverconfigs.ate.dev sandboxconfigs.ate.dev workerpools.ate.dev \
+kubectl annotate crd sandboxconfigs.ate.dev workerpools.ate.dev \
   meta.helm.sh/release-name=<release> meta.helm.sh/release-namespace=<namespace> --overwrite
-kubectl label crd csidriverconfigs.ate.dev sandboxconfigs.ate.dev workerpools.ate.dev \
+kubectl label crd sandboxconfigs.ate.dev workerpools.ate.dev \
   app.kubernetes.io/managed-by=Helm --overwrite
 ```
 
@@ -50,7 +50,6 @@ Unknown keys are rejected (`values.schema.json`).
 
 | CRD | Kind | Group | Scope | Versions |
 |-----|------|-------|-------|----------|
-| `csidriverconfigs.ate.dev` | CSIDriverConfig | ate.dev | Cluster | **v1** |
 | `sandboxconfigs.ate.dev` | SandboxConfig | ate.dev | Cluster | **v1** |
 | `workerpools.ate.dev` | WorkerPool | ate.dev | Namespaced | **v1** |
 
