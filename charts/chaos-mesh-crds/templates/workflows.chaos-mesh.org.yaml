@@ -1130,6 +1130,7 @@
 },
 "volumePath": {
 "description": "VolumePath represents the mount path of injected volume",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -4382,6 +4383,7 @@
 },
 "volumePath": {
 "description": "VolumePath represents the mount path of injected volume",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -6965,6 +6967,10 @@
 "criteria": {
 "description": "Criteria defines how to determine the result of the status check.",
 "properties": {
+"expression": {
+"description": "Expression is an optional CEL expression evaluated against the response\nbody, which is decoded as JSON and exposed as `response`.\nIt must evaluate to a bool, and the check only passes when both the\nstatus code matches and the expression returns true.\nFor example: `double(response.data.result[0].value[1]) < 0.15`.",
+"type": "string"
+},
 "statusCode": {
 "description": "StatusCode defines the expected http status code for the request.\nA statusCode string could be a single code (e.g. 200), or\nan inclusive range (e.g. 200-400, both `200` and `400` are included).",
 "type": "string"
