@@ -336,6 +336,7 @@
 },
 "volumePath": {
 "description": "VolumePath represents the mount path of injected volume",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -464,6 +465,9 @@
 "type": "object"
 }
 },
+"required": [
+"spec"
+],
 "type": "object"
 }
 },

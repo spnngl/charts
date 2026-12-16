@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Chaos Mesh (chaos experiments, schedules, workflows).
 
 CRDs are copied verbatim from [chaos-mesh/chaos-mesh](https://github.com/chaos-mesh/chaos-mesh)
-at tag [`v2.8.9`](https://github.com/chaos-mesh/chaos-mesh/tree/v2.8.9) (commit `a41dfe73e55ecc3b141e452c71eb7a5bd26e387d`),
+at tag [`v2.8.10`](https://github.com/chaos-mesh/chaos-mesh/tree/v2.8.10) (commit `d10e98adab414f9a26dbb628390a949a3f023753`),
 path(s) `config/crd/bases`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
