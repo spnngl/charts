@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Argo CD (Applications, ApplicationSets, AppProjects).
 
 CRDs are copied verbatim from [argoproj/argo-cd](https://github.com/argoproj/argo-cd)
-at tag [`v3.6.6`](https://github.com/argoproj/argo-cd/tree/v3.6.6) (commit `3d73af9026d331c8f939192cf76d7114dd39d8b7`),
+at tag [`v3.6.7`](https://github.com/argoproj/argo-cd/tree/v3.6.7) (commit `803c55c4f03d8800ec228b9c24dd302c23df2ec1`),
 path(s) `manifests/crds`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
