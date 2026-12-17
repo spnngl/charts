@@ -292,7 +292,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -615,7 +615,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
@@ -1105,7 +1105,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -1308,7 +1308,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
@@ -1644,7 +1644,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -1982,7 +1982,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
@@ -2330,7 +2330,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -2587,7 +2587,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
@@ -2958,7 +2958,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -3281,7 +3281,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
@@ -3771,7 +3771,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -3974,7 +3974,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
@@ -4310,7 +4310,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -4648,7 +4648,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
@@ -4996,7 +4996,7 @@
 "x-kubernetes-map-type": "atomic"
 },
 "except": {
-"description": "ExceptCIDRs is a list of IP blocks which the endpoint subject to the rule\nis not allowed to initiate connections to. These CIDR prefixes should be\ncontained within Cidr, using ExceptCIDRs together with CIDRGroupRef is not\nsupported yet.\nThese exceptions are only applied to the Cidr in this CIDRRule, and do not\napply to any other CIDR prefixes in any other CIDRRules.",
+"description": "ExceptCIDRs is a list of IP blocks that this rule does not match, even\nthough they fall within Cidr or the selected CiliumCIDRGroups.\n\nWith Cidr, each entry must be contained within the prefix.\nWith CIDRGroupRef or CIDRGroupSelector, the entries are removed from\nevery selected group without strict validation against prefixes in\nreferenced objects: an entry outside the groups has no effect,\nand an entry that covers a group CIDR removes all of it.\n\nExceptions apply only to this CIDRRule. Other rules can still match the\nsame IP blocks.",
 "items": {
 "description": "CIDR specifies a block of IP addresses.\nExample: 192.0.2.1/32",
 "format": "cidr",
@@ -5253,7 +5253,7 @@
 "description": "PortProtocol specifies an L4 port with an optional transport protocol",
 "properties": {
 "endPort": {
-"description": "EndPort can only be an L4 port number.",
+"description": "A nonzero EndPort specifies the inclusive end of a range.\nIt requires a numeric Port and must be greater than or equal to Port.",
 "format": "int32",
 "maximum": 65535,
 "minimum": 0,
