@@ -5,7 +5,7 @@
 CustomResourceDefinitions for External Secrets Operator (stores, external/push secrets, generators).
 
 CRDs are copied verbatim from [external-secrets/external-secrets](https://github.com/external-secrets/external-secrets)
-at tag [`v2.15.0`](https://github.com/external-secrets/external-secrets/tree/v2.15.0) (commit `b872cf4b508f98af6dd9f2ced39c183438ce8f0d`),
+at tag [`v3.0.0`](https://github.com/external-secrets/external-secrets/tree/v3.0.0) (commit `64eaa86d7dbd48942be347fc0f960e475b0c638b`),
 path(s) `config/crds/bases`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
@@ -53,12 +53,12 @@ Unknown keys are rejected (`values.schema.json`).
 | `acraccesstokens.generators.external-secrets.io` | ACRAccessToken | generators.external-secrets.io | Namespaced | **v1alpha1** |
 | `beyondtrustworkloadcredentialsdynamicsecrets.generators.external-secrets.io` | BeyondtrustWorkloadCredentialsDynamicSecret | generators.external-secrets.io | Namespaced | **v1alpha1** |
 | `cloudsmithaccesstokens.generators.external-secrets.io` | CloudsmithAccessToken | generators.external-secrets.io | Namespaced | **v1alpha1** |
-| `clusterexternalsecrets.external-secrets.io` | ClusterExternalSecret | external-secrets.io | Cluster | **v1**, ~~v1beta1~~ |
+| `clusterexternalsecrets.external-secrets.io` | ClusterExternalSecret | external-secrets.io | Cluster | **v1** |
 | `clustergenerators.generators.external-secrets.io` | ClusterGenerator | generators.external-secrets.io | Cluster | **v1alpha1** |
 | `clusterpushsecrets.external-secrets.io` | ClusterPushSecret | external-secrets.io | Cluster | **v1alpha1** |
-| `clustersecretstores.external-secrets.io` | ClusterSecretStore | external-secrets.io | Cluster | **v1**, ~~v1beta1~~ |
+| `clustersecretstores.external-secrets.io` | ClusterSecretStore | external-secrets.io | Cluster | **v1** |
 | `ecrauthorizationtokens.generators.external-secrets.io` | ECRAuthorizationToken | generators.external-secrets.io | Namespaced | **v1alpha1** |
-| `externalsecrets.external-secrets.io` | ExternalSecret | external-secrets.io | Namespaced | **v1**, ~~v1beta1~~ |
+| `externalsecrets.external-secrets.io` | ExternalSecret | external-secrets.io | Namespaced | **v1** |
 | `fakes.generators.external-secrets.io` | Fake | generators.external-secrets.io | Namespaced | **v1alpha1** |
 | `gcraccesstokens.generators.external-secrets.io` | GCRAccessToken | generators.external-secrets.io | Namespaced | **v1alpha1** |
 | `generatorstates.generators.external-secrets.io` | GeneratorState | generators.external-secrets.io | Namespaced | **v1alpha1** |
@@ -69,7 +69,7 @@ Unknown keys are rejected (`values.schema.json`).
 | `passwords.generators.external-secrets.io` | Password | generators.external-secrets.io | Namespaced | **v1alpha1** |
 | `pushsecrets.external-secrets.io` | PushSecret | external-secrets.io | Namespaced | **v1alpha1** |
 | `quayaccesstokens.generators.external-secrets.io` | QuayAccessToken | generators.external-secrets.io | Namespaced | **v1alpha1** |
-| `secretstores.external-secrets.io` | SecretStore | external-secrets.io | Namespaced | **v1**, ~~v1beta1~~ |
+| `secretstores.external-secrets.io` | SecretStore | external-secrets.io | Namespaced | **v1** |
 | `sshkeys.generators.external-secrets.io` | SSHKey | generators.external-secrets.io | Namespaced | **v1alpha1** |
 | `stssessiontokens.generators.external-secrets.io` | STSSessionToken | generators.external-secrets.io | Namespaced | **v1alpha1** |
 | `uuids.generators.external-secrets.io` | UUID | generators.external-secrets.io | Namespaced | **v1alpha1** |
