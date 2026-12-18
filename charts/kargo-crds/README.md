@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Kargo (Projects, Warehouses, Freight, Stages, Promotions).
 
 CRDs are copied verbatim from [akuity/kargo](https://github.com/akuity/kargo)
-at tag [`v1.12.9`](https://github.com/akuity/kargo/tree/v1.12.9) (commit `7be421879b2beee1f021f61a6d15bef7ffb94732`),
+at tag [`v1.12.10`](https://github.com/akuity/kargo/tree/v1.12.10) (commit `cc53d18a0d1ae7386e2ae51406e8991dd1ac0d56`),
 path(s) `charts/kargo/resources/crds`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
