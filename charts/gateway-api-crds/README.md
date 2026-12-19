@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Kubernetes Gateway API, standard channel.
 
 CRDs are copied verbatim from [kubernetes-sigs/gateway-api](https://github.com/kubernetes-sigs/gateway-api)
-at tag [`v1.7.0`](https://github.com/kubernetes-sigs/gateway-api/tree/v1.7.0) (commit `e26d183dbbc1bb782b78addbd26faba03955c152`),
+at tag [`v1.7.1`](https://github.com/kubernetes-sigs/gateway-api/tree/v1.7.1) (commit `1f723f2ee5474d6d375cecabe132415ed3ad0bef`),
 path(s) `config/crd`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
