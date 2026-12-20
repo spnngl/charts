@@ -4,9 +4,11 @@
 # A chart opts in with `charts/<name>/tests/cases/<case>.yaml`:
 #   values: {...}                  # passed to `helm template`
 #   expect: {error: "<substring>"} # optional: the render must fail with it
+#   skipKubeLinter: "<reason>"     # optional: no kube-linter run, for a render meant to fail it
 #   ruleTests: {...}               # optional: promtool unit tests, without `rule_files`
 # A passing case is rendered, compared with `tests/golden/<case>.yaml`,
-# schema-checked (kubeconform) and linted (kube-linter, repo config). Its
+# schema-checked (kubeconform) and linted (kube-linter, repo config, unless
+# the case sets `skipKubeLinter`). Its
 # PrometheusRules are checked with `promtool check rules`, then run against
 # `ruleTests` (`promtool test rules`, job and namespace labels as rendered).
 # Quote series values YAML reads as numbers: `values: "0x70"`, not hex 112.
@@ -95,7 +97,7 @@ def check-error [rendered: record, expected: string]: nothing -> nothing {
 }
 
 # Check a successful render against golden, kubeconform and kube-linter (or rewrite golden).
-def check-render [rendered: record, golden: path, update: bool]: nothing -> nothing {
+def check-render [rendered: record, golden: path, update: bool, --skip-kube-linter]: nothing -> nothing {
   if $rendered.exit_code != 0 { error make {msg: $"helm template failed:\n($rendered.stderr | str trim)"} }
   let out = $rendered.stdout
   if $update {
@@ -108,7 +110,9 @@ def check-render [rendered: record, golden: path, update: bool]: nothing -> noth
   if ($env.CHARTTEST_OFFLINE? | is-empty) {
     run-checked "kubeconform" { $out | ^kubeconform -strict -summary -ignore-missing-schemas -schema-location default -schema-location $CRD_CATALOG } | ignore
   }
-  run-checked "kube-linter" { $out | ^kube-linter lint --config ($REPO_ROOT | path join ".kube-linter.yaml") - } | ignore
+  if not $skip_kube_linter {
+    run-checked "kube-linter" { $out | ^kube-linter lint --config ($REPO_ROOT | path join ".kube-linter.yaml") - } | ignore
+  }
 }
 
 # Check the PrometheusRules of a render with promtool, then run `rule_tests`
@@ -181,7 +185,7 @@ def run-chart [chart_dir: path, update: bool]: nothing -> list<record<name: stri
         let rendered = (render $pinned $case.values)
         match ($case.expect?.error?) {
           null => {
-            check-render $rendered ($chart_dir | path join "tests" "golden" $"($name).yaml") $update
+            check-render $rendered ($chart_dir | path join "tests" "golden" $"($name).yaml") $update --skip-kube-linter=($case.skipKubeLinter? != null)
             check-rules $rendered.stdout ($case.ruleTests?)
             if $config_check != null { check-config $rendered.stdout $config_check }
           }
