@@ -150,7 +150,8 @@ CRDs live in `templates/`, not `crds/`, so `helm upgrade` updates them.
   drift of either.
 - Tests: `tooling/charttest` renders each `tests/cases/<case>.yaml`, compares
   it with `tests/golden/<case>.yaml` (or with the expected error), then runs
-  kubeconform and kube-linter on it, `promtool check rules` on its
+  kubeconform and kube-linter on it (kube-linter not when the case sets
+  `skipKubeLinter: <reason>`), `promtool check rules` on its
   PrometheusRules and `promtool test rules` with the case's `ruleTests`. With
   `tests/configcheck.yaml`, the image `Chart.yaml` pins runs its commands on
   each passing case's rendered ConfigMaps, in docker; its `requires` probe
