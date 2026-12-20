@@ -1,4 +1,6 @@
 values:
   mode: linkLocal
+  kubeLinter:
+    annotations: true
   updateStrategy:
     type: OnDelete

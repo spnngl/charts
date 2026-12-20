@@ -1,2 +1,4 @@
+# The defaults: no kube-linter annotations, so the render fails kube-linter.
+skipKubeLinter: "kubeLinter.annotations is off by default; the annotations are what make kube-linter pass"
 values:
   mode: linkLocal

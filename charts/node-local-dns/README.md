@@ -85,6 +85,16 @@ usually does). `cilium` pods run as uid 65532 with no capability, and bind port
 53 through the safe sysctl `net.ipv4.ip_unprivileged_port_start`: they meet
 `baseline` (not `restricted`, which forbids sysctls).
 
+### kube-linter
+
+The chart fails some [kube-linter](https://github.com/stackrox/kube-linter)
+checks by design (host network, root user, a Service selecting pods it does not
+deploy). `kubeLinter.annotations: true` adds an
+`ignore-check.kube-linter.io/<check>` annotation with its reason to the
+DaemonSet and the upstream Service, so `kube-linter` passes on the render. It is
+off by default: the annotations would otherwise reach the cluster, where
+admission policies can reject them.
+
 ## Corefile
 
 The chart renders one server block per zone: the cluster domain
@@ -272,6 +282,7 @@ Kubernetes: `>=1.34.0-0`
 | image.repository | string | `"registry.k8s.io/dns/k8s-dns-node-cache"` | Image repository. |
 | image.tag | string | `""` | Image tag. Empty: `appVersion` pinned by the digest recorded in `Chart.yaml`. When set, the chart digest is not applied; add `image.digest` to pin it. |
 | imagePullSecrets | list | `[]` | Image pull secrets (list of `{name: <secret>}`). |
+| kubeLinter.annotations | bool | `false` | Annotate the DaemonSet and the upstream Service with `ignore-check.kube-linter.io/<check>`, one reason per check the chart fails by design (host network, root user, no selected pod). Off: the annotations stay out of the cluster. On: `kube-linter` passes on the render. |
 | livenessProbe | object | `{"failureThreshold":3,"httpGet":{"path":"/health"},"periodSeconds":10,"timeoutSeconds":5}` | Liveness probe on the `health` plugin (the process serves; upstream failures never fail it). |
 | localIP | string | `"169.254.20.10"` | Link-local address of the cache. Host modes add it to a `nodelocaldns` dummy interface on every node. Same IP family as `clusterDNSIP`. |
 | metrics.podMonitor.enabled | bool | `false` | Create a Prometheus Operator PodMonitor. In host modes the metrics then listen on the node IP (`status.hostIP`, which must be of the family of `localIP`) instead of `127.0.0.1`: they are reachable from the node's network, firewall them if the node is public. |

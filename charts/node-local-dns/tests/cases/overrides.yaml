@@ -1,6 +1,8 @@
 # User maps override the chart defaults key by key; null drops a key.
 values:
   mode: linkLocal
+  kubeLinter:
+    annotations: true
   upstreamService:
     trafficDistribution: ""
   securityContext:

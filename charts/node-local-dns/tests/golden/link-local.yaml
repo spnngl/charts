@@ -70,17 +70,6 @@ metadata:
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  annotations:
-    ignore-check.kube-linter.io/dnsconfig-options: "dnsPolicy Default: the cache resolves through the node's resolvers, never through cluster DNS (itself)."
-    ignore-check.kube-linter.io/drop-net-raw-capability: "iptables-legacy opens a raw socket to read and write the rules."
-    ignore-check.kube-linter.io/host-network: "The cache adds an interface and iptables rules on the node and listens on it: it must run in the host network namespace."
-    ignore-check.kube-linter.io/liveness-port: "The probes target the health port on the host network: a declared port would become a hostPort, which forbids a surging pod on the node."
-    ignore-check.kube-linter.io/no-node-affinity: "The OS constraint is in nodeSelector, which the check does not read; a nodeAffinity would be replaced by a user affinity override."
-    ignore-check.kube-linter.io/no-read-only-root-fs: "The image's iptables-wrapper relinks the iptables binaries on first use: every iptables call fails on a read-only root filesystem."
-    ignore-check.kube-linter.io/non-isolated-pod: "A host-network pod is not subject to NetworkPolicy."
-    ignore-check.kube-linter.io/readiness-port: "The probes target the health port on the host network: a declared port would become a hostPort, which forbids a surging pod on the node."
-    ignore-check.kube-linter.io/run-as-non-root: "Kubernetes has no ambient capabilities: only root holds NET_ADMIN, needed to add the interface and the iptables rules."
-    ignore-check.kube-linter.io/startup-port: "The probes target the health port on the host network: a declared port would become a hostPort, which forbids a surging pod on the node."
   labels:
     app.kubernetes.io/instance: node-local-dns
     app.kubernetes.io/managed-by: Helm
@@ -206,8 +195,6 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  annotations:
-    ignore-check.kube-linter.io/dangling-service: "It selects the cluster DNS pods (upstreamService.selector), which this chart does not deploy."
   labels:
     app.kubernetes.io/instance: node-local-dns
     app.kubernetes.io/managed-by: Helm

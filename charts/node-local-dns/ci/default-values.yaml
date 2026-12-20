@@ -3,3 +3,7 @@
 # only: no pod of the cluster uses the cache, so its empty upstream Service
 # cannot break their DNS (iptables mode would take over the cluster DNS IP).
 mode: linkLocal
+# pr.yml lints this render with kube-linter, which passes only with the
+# annotations (off by default).
+kubeLinter:
+  annotations: true

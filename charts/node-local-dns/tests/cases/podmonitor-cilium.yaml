@@ -1,5 +1,7 @@
 values:
   mode: cilium
+  kubeLinter:
+    annotations: true
   metrics:
     podMonitor:
       enabled: true

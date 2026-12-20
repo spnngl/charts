@@ -1,3 +1,5 @@
 values:
   mode: linkLocal
+  kubeLinter:
+    annotations: true
   restartOnConfigChange: true

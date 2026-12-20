@@ -1,5 +1,7 @@
 values:
   mode: linkLocal
+  kubeLinter:
+    annotations: true
   corefile:
     cluster:
       cache: []
