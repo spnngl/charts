@@ -1,2 +1,4 @@
 values:
   mode: cilium
+  kubeLinter:
+    annotations: true

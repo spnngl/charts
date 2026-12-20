@@ -347,6 +347,17 @@
       },
       "type": "array"
     },
+    "kubeLinter": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "description": "Annotate the DaemonSet and the upstream Service with `ignore-check.kube-linter.io/\u003ccheck\u003e`, one reason per check the chart fails by design (host network, root user, no selected pod). Off: the annotations stay out of the cluster. On: `kube-linter` passes on the render.",
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "livenessProbe": {
       "additionalProperties": true,
       "description": "Liveness probe on the `health` plugin (the process serves; upstream failures never fail it).",

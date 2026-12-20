@@ -85,6 +85,16 @@ usually does). `cilium` pods run as uid 65532 with no capability, and bind port
 53 through the safe sysctl `net.ipv4.ip_unprivileged_port_start`: they meet
 `baseline` (not `restricted`, which forbids sysctls).
 
+### kube-linter
+
+The chart fails some [kube-linter](https://github.com/stackrox/kube-linter)
+checks by design (host network, root user, a Service selecting pods it does not
+deploy). `kubeLinter.annotations: true` adds an
+`ignore-check.kube-linter.io/<check>` annotation with its reason to the
+DaemonSet and the upstream Service, so `kube-linter` passes on the render. It is
+off by default: the annotations would otherwise reach the cluster, where
+admission policies can reject them.
+
 ## Corefile
 
 The chart renders one server block per zone: the cluster domain

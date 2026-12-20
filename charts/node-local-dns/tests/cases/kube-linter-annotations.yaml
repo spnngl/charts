@@ -1,0 +1,5 @@
+# Opt-in annotations on the DaemonSet and the upstream Service: kube-linter passes.
+values:
+  mode: linkLocal
+  kubeLinter:
+    annotations: true

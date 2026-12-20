@@ -1,5 +1,7 @@
 values:
   mode: iptables
+  kubeLinter:
+    annotations: true
   clusterDNSIP: 10.96.0.10
   metrics:
     podMonitor:

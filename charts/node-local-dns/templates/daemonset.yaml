@@ -32,10 +32,12 @@
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
+  {{- if .Values.kubeLinter.annotations }}
   annotations:
     {{- range $check, $reason := $lint }}
     ignore-check.kube-linter.io/{{ $check }}: {{ $reason | quote }}
     {{- end }}
+  {{- end }}
   labels:
     {{- include "node-local-dns.labels" . | nindent 4 }}
   name: {{ include "node-local-dns.fullname" . }}

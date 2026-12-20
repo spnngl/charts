@@ -4,8 +4,10 @@ the IP from the service-link env of this Service (-upstreamsvc). */}}
 apiVersion: v1
 kind: Service
 metadata:
+  {{- if .Values.kubeLinter.annotations }}
   annotations:
     ignore-check.kube-linter.io/dangling-service: "It selects the cluster DNS pods (upstreamService.selector), which this chart does not deploy."
+  {{- end }}
   labels:
     {{- include "node-local-dns.labels" . | nindent 4 }}
   name: {{ include "node-local-dns.upstreamServiceName" . }}

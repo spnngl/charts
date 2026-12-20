@@ -1,5 +1,7 @@
 values:
   mode: linkLocal
+  kubeLinter:
+    annotations: true
   metrics:
     podMonitor:
       enabled: true

@@ -469,3 +469,7 @@ extraVolumes: []
 # @schema
 # -- Extra volume mounts for the node-cache container.
 extraVolumeMounts: []
+
+kubeLinter:
+  # -- Annotate the DaemonSet and the upstream Service with `ignore-check.kube-linter.io/<check>`, one reason per check the chart fails by design (host network, root user, no selected pod). Off: the annotations stay out of the cluster. On: `kube-linter` passes on the render.
+  annotations: false

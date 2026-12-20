@@ -1,5 +1,7 @@
 values:
   mode: linkLocal
+  kubeLinter:
+    annotations: true
   image:
     tag: 1.26.4
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000001
