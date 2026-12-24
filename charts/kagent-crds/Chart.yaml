@@ -6,8 +6,8 @@ description: >-
   CustomResourceDefinitions for kagent (agents, agent and sandbox templates,
   harnesses, model configs, egress policies, remote MCP servers)
 type: application
-version: 1.1.0
-appVersion: 1.1.0
+version: 1.1.1
+appVersion: 1.1.1
 kubeVersion: ">=1.25.0-0"
 home: https://kagent.dev
 icon: https://avatars.githubusercontent.com/u/195942545?s=200&v=4
@@ -69,13 +69,13 @@ annotations:
     - name: Upstream repository
       url: https://github.com/kagent-dev/kagent
     - name: Upstream CRD source (helm/kagent-crds/templates)
-      url: https://github.com/kagent-dev/kagent/tree/v1.1.0/helm/kagent-crds/templates
+      url: https://github.com/kagent-dev/kagent/tree/v1.1.1/helm/kagent-crds/templates
     - name: Chart source
       url: https://github.com/spnngl/charts/tree/main/charts/kagent-crds
     - name: Verify signature and attestations
       url: https://github.com/spnngl/charts#verifying-what-you-install
   charts.spnngl.io/upstream-repo: https://github.com/kagent-dev/kagent
-  charts.spnngl.io/upstream-tag: v1.1.0
-  charts.spnngl.io/upstream-commit: 52af2d351378f31570495346cd49a83cef4221d7
+  charts.spnngl.io/upstream-tag: v1.1.1
+  charts.spnngl.io/upstream-commit: 1728858c3b60e94f5c637b3cd3227310f859ba94
   artifacthub.io/changes: |
-    - Upstream CRDs updated from v1.0.2 to v1.1.0
+    - Upstream CRDs updated from v1.1.0 to v1.1.1
