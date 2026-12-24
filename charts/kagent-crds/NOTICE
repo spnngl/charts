@@ -1,6 +1,6 @@
 The CustomResourceDefinition manifests under templates/ were copied from
   https://github.com/kagent-dev/kagent
-at tag v1.1.0 (commit 52af2d351378f31570495346cd49a83cef4221d7), path(s): helm/kagent-crds/templates
+at tag v1.1.1 (commit 1728858c3b60e94f5c637b3cd3227310f859ba94), path(s): helm/kagent-crds/templates
 and modified by https://github.com/spnngl/charts: Helm labels, annotations and templating were
 added; server-side metadata and upstream Helm release metadata were removed.
 Upstream license: Apache-2.0 (see LICENSE in this directory).
