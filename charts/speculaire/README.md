@@ -2,7 +2,7 @@
 
 Spéculaire node agent (registry mirror, P2P image distribution and NRI image-verification gate) and its reflectors, as two DaemonSets
 
-Runs [Spéculaire](https://github.com/spnngl/speculaire) on every node: a
+Runs [Spéculaire](https://github.com/foulsystem/speculaire) on every node: a
 registry mirror on the node's loopback that the container runtime pulls
 through, peer-to-peer image distribution between nodes, and an NRI plugin
 that refuses to start containers whose image fails the verification policy.
@@ -19,7 +19,7 @@ Install into a namespace of its own, labelled
 host directories the pods need. Whoever may create pods, add ephemeral
 containers, exec or attach, or change the DaemonSets or the ConfigMap in that
 namespace controls every node and can read its kubelet key
-([security](https://github.com/spnngl/speculaire/blob/main/docs/security.md#actors)):
+([security](https://github.com/foulsystem/speculaire/blob/main/docs/security.md#actors)):
 keep those rights to the cluster's admins. `kube-system` works too, but
 shares them with every other node component, and the uninstall hook can
 then list all of its pods.
@@ -67,7 +67,7 @@ helm install speculaire oci://ghcr.io/spnngl/charts/speculaire --version <versio
 
 `config.toml` is the agent's config as a TOML string (a map would lose its
 integers: Helm turns every number into a float). Keys left out take the
-agent's defaults (`packaging/config.toml` in spnngl/speculaire). Set
+agent's defaults (`packaging/config.toml` in foulsystem/speculaire). Set
 `reflector.url` (and the reflectors' `reflector.members`) or each node pulls
 from upstream alone. `role` is chart-owned: the reflectors get the same text
 after `role = "reflector"`.
@@ -146,7 +146,7 @@ cosign verify --insecure-ignore-tlog=true --new-bundle-format=false \
 ## Upgrade
 
 Reflectors first; an upgrade may skip speculaire minors, from 0.1.3 on
-([support](https://github.com/spnngl/speculaire/blob/main/docs/support.md#releases)).
+([support](https://github.com/foulsystem/speculaire/blob/main/docs/support.md#releases)).
 The chart does not order its
 two DaemonSets: an upgrade that changes the peer protocol takes two commands,
 the first rolling the reflectors alone:
@@ -162,6 +162,11 @@ helm upgrade speculaire <chart> -n <namespace> --reuse-values --wait \
 The second leaves the reflectors' image as it is, so only the agents roll.
 `<digest>` is the image index's, from the release or
 `oras manifest fetch --descriptor ghcr.io/spnngl/images/speculaire:<new>`.
+
+From 0.10 to 0.11: speculaire 0.3.0 refuses cache paths too close to `/`, and
+checks upstream before it serves a manifest
+([release notes](https://github.com/foulsystem/speculaire/releases/tag/v0.3.0)).
+The default paths pass.
 
 From 0.9 to 0.10: `gate.tolerateAnnotation` must have a prefix
 (`<domain>/<name>`): NRI also reads `<key>/pod` and `<key>/container.<name>`,
@@ -276,7 +281,7 @@ to values bumps the chart MAJOR version; deprecations are announced one MINOR
 version ahead. A speculaire minor bumps the chart MINOR version, a speculaire
 patch its PATCH. The Kubernetes and runtime minors each speculaire release runs
 on are in its
-[`docs/support.md`](https://github.com/spnngl/speculaire/blob/main/docs/support.md);
+[`docs/support.md`](https://github.com/foulsystem/speculaire/blob/main/docs/support.md);
 `kubeVersion` is the oldest Kubernetes minor there.
 
 ## Maintainers
@@ -288,7 +293,7 @@ on are in its
 ## Source Code
 
 * <https://github.com/spnngl/charts>
-* <https://github.com/spnngl/speculaire>
+* <https://github.com/foulsystem/speculaire>
 * <https://github.com/spnngl/images/tree/main/containers/speculaire>
 
 ## Requirements
@@ -303,7 +308,7 @@ Kubernetes: `>=1.36.0-0`
 | admissionPolicy.namespaces | list | `["kube-system"]` | Namespaces, besides the release namespace, whose pods may set the annotation. `kube-system` holds the static control-plane pods, which the runtime may need to start while the gate is down. Another release of this chart in another namespace (one per runtime) needs its namespace listed here, and this release's namespace listed in its own. |
 | config.policy | string | `""` | Image policy (`policy.yaml`, at the default `verify.policy`). Empty: no file, so no policy. |
 | config.source | string | `"configMap"` | Where the agent reads its config. `configMap`: the chart writes `toml`, `policy` and `trustedRoot` to a ConfigMap mounted as the directory `/etc/speculaire`. `host`: each node's own `/etc/speculaire` (read-only), and the three values below must stay empty. |
-| config.toml | string | `""` | Agent config (`config.toml`), a TOML string: the agent's defaults apply to every key left out (`packaging/config.toml` in spnngl/speculaire lists them). A string, not a map, because Helm turns every number into a float. The reflectors get the same text after `role = "reflector"`, so `role` is chart-owned. Live keys reload within `config.poll_interval` after the kubelet syncs the ConfigMap (about a minute); restart keys need `kubectl rollout restart`. Set `reflector.url` for the agents to find their peers, and `reflector.members` to every reflector, the same list on each, as tables: `[reflector]`, `url = "https://reflector.example:7483"`, `members = [{ node = "cp-1", address = "10.0.0.1:7483" }, { node = "cp-2", address = "10.0.0.2:7483" }]`. |
+| config.toml | string | `""` | Agent config (`config.toml`), a TOML string: the agent's defaults apply to every key left out (`packaging/config.toml` in foulsystem/speculaire lists them). A string, not a map, because Helm turns every number into a float. The reflectors get the same text after `role = "reflector"`, so `role` is chart-owned. Live keys reload within `config.poll_interval` after the kubelet syncs the ConfigMap (about a minute); restart keys need `kubectl rollout restart`. Set `reflector.url` for the agents to find their peers, and `reflector.members` to every reflector, the same list on each, as tables: `[reflector]`, `url = "https://reflector.example:7483"`, `members = [{ node = "cp-1", address = "10.0.0.1:7483" }, { node = "cp-2", address = "10.0.0.2:7483" }]`. |
 | config.trustedRoot | string | `""` | Sigstore trusted root (`trusted_root.json`), a JSON string. Set it together with `verify.trusted_root = "/etc/speculaire/trusted_root.json"` in `toml`; empty: the agent fetches the public-good root over TUF. |
 | extraVolumeMounts | list | `[]` | Extra volume mounts, for the agent and the `configure` init container. |
 | extraVolumes | list | `[]` | Extra volumes, for both DaemonSets (for example a node directory of `containerd`'s `config_path` other than `/etc/containerd/certs.d`, or CRI-O's `global_auth_file`). |

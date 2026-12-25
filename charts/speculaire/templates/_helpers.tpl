@@ -116,14 +116,14 @@ reflectors first (a protocol bump) sets this tag alone.
 
 {{/*
 Node directories and files the pods mount, each at its node path so that the
-agent's default paths hold (packaging/config.toml in spnngl/speculaire).
+agent's default paths hold (packaging/config.toml in foulsystem/speculaire).
 Directories, never sockets: a runtime restart makes a new socket, and a socket
 mount keeps the dead inode. /var/lib/kubelet/pki is a directory too: the
 kubelet repoints its kubelet-client-current.pem symlink on rotation. Of the
 cluster PKI only ca.crt: on a control-plane node the directory holds the CA
 and etcd keys. /etc/resolv.conf over the kubelet's copy: the runtime
 resolves the registry config's hosts with the node's resolver, which a
-host-network pod reaches even on loopback (D277 in spnngl/speculaire).
+host-network pod reaches even on loopback (D277 in foulsystem/speculaire).
 Returns a YAML list of {name, path, type, readOnly}.
 */}}
 {{- define "speculaire.hostPaths" -}}
