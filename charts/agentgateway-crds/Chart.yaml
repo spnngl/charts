@@ -6,8 +6,8 @@ description: >-
   CustomResourceDefinitions for agentgateway (backends, models, parameters,
   policies)
 type: application
-version: 1.8.1
-appVersion: 1.8.1
+version: 1.9.0
+appVersion: 1.9.0
 kubeVersion: ">=1.25.0-0"
 home: https://agentgateway.dev
 icon: >-
@@ -51,13 +51,13 @@ annotations:
       url: https://github.com/agentgateway/agentgateway
     - name: Upstream CRD source (controller/install/helm/agentgateway-crds)
       url: >-
-        https://github.com/agentgateway/agentgateway/tree/v1.8.1/controller/install/helm/agentgateway-crds
+        https://github.com/agentgateway/agentgateway/tree/v1.9.0/controller/install/helm/agentgateway-crds
     - name: Chart source
       url: https://github.com/spnngl/charts/tree/main/charts/agentgateway-crds
     - name: Verify signature and attestations
       url: https://github.com/spnngl/charts#verifying-what-you-install
   charts.spnngl.io/upstream-repo: https://github.com/agentgateway/agentgateway
-  charts.spnngl.io/upstream-tag: v1.8.1
-  charts.spnngl.io/upstream-commit: b22a72a024a29699b559ea8df2deb32c7bcb4ccf
+  charts.spnngl.io/upstream-tag: v1.9.0
+  charts.spnngl.io/upstream-commit: c6589dd8a15c54e02eef3aed251ecf4656218124
   artifacthub.io/changes: |
-    - Upstream CRDs updated from v1.7.0 to v1.8.1
+    - Upstream CRDs updated from v1.8.1 to v1.9.0

@@ -1,6 +1,6 @@
 The CustomResourceDefinition manifests under templates/ were copied from
   https://github.com/agentgateway/agentgateway
-at tag v1.8.1 (commit b22a72a024a29699b559ea8df2deb32c7bcb4ccf), path(s): controller/install/helm/agentgateway-crds
+at tag v1.9.0 (commit c6589dd8a15c54e02eef3aed251ecf4656218124), path(s): controller/install/helm/agentgateway-crds
 and modified by https://github.com/spnngl/charts: Helm labels, annotations and templating were
 added; server-side metadata and upstream Helm release metadata were removed.
 Upstream license: Apache-2.0 (see LICENSE in this directory).
