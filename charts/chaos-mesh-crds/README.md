@@ -5,7 +5,7 @@
 CustomResourceDefinitions for Chaos Mesh (chaos experiments, schedules, workflows).
 
 CRDs are copied verbatim from [chaos-mesh/chaos-mesh](https://github.com/chaos-mesh/chaos-mesh)
-at tag [`v2.8.10`](https://github.com/chaos-mesh/chaos-mesh/tree/v2.8.10) (commit `d10e98adab414f9a26dbb628390a949a3f023753`),
+at tag [`v2.8.11`](https://github.com/chaos-mesh/chaos-mesh/tree/v2.8.11) (commit `fac611b07d367febd424655c2c48b2c5de3802ff`),
 path(s) `config/crd/bases`, and rendered as regular Helm templates so that
 `helm upgrade` updates them (Helm's own `crds/` directory never upgrades).
 
@@ -16,7 +16,7 @@ helm install chaos-mesh oci://ghcr.io/spnngl/charts/chaos-mesh-crds --version <v
 ```
 
 Chart `version` equals the upstream version it ships; `appVersion` is always the exact upstream version.
-Installing requires Kubernetes >=1.16.0.
+Installing requires Kubernetes >=1.25.0.
 
 ### Already have these CRDs?
 

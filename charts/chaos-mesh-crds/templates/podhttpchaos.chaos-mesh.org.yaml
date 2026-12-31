@@ -65,6 +65,9 @@
 "properties": {
 "type": {
 "description": "Type represents the patch type, only support `JSON` as [merge patch json](https://tools.ietf.org/html/rfc7396) currently.",
+"enum": [
+"JSON"
+],
 "type": "string"
 },
 "value": {
