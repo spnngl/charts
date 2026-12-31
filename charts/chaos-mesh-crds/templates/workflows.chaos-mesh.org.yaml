@@ -596,6 +596,9 @@
 "properties": {
 "type": {
 "description": "Type represents the patch type, only support `JSON` as [merge patch json](https://tools.ietf.org/html/rfc7396) currently.",
+"enum": [
+"JSON"
+],
 "type": "string"
 },
 "value": {
@@ -1159,7 +1162,7 @@
 "type": "string"
 },
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "containerNames": {
@@ -1194,7 +1197,7 @@
 "type": "string"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "mode": {
@@ -2035,6 +2038,7 @@
 "properties": {
 "clock-ids-slice": {
 "description": "the identifier of the particular clock on which to act.\nMore clock description in linux kernel can be found in man page of clock_getres, clock_gettime, clock_settime.\nMuti clock ids should be split with \",\"",
+"minLength": 1,
 "type": "string"
 },
 "pid": {
@@ -2055,11 +2059,12 @@
 "type": "boolean"
 },
 "path": {
-"description": "specifies the location to fill data in. if path not provided,\npayload will read/write from/into a temp file, temp file will be deleted after writing",
+"description": "By default, disk-read-payload reads from the root filesystem device.\nThe disk-write-payload and disk-fill actions default to a temporary file in the chaosd working directory.",
+"minLength": 1,
 "type": "string"
 },
 "size": {
-"description": "specifies how many units of data will write into the file path. support unit: c=1, w=2, b=512, kB=1000,\nK=1024, MB=1000*1000, M=1024*1024, GB=1000*1000*1000, G=1024*1024*1024 BYTES. example : 1M | 512kB",
+"description": "Amount of data to read, write, or allocate, for example 1MiB or 512kB. Bare integers are MiB.",
 "type": "string"
 }
 },
@@ -2068,15 +2073,16 @@
 "disk-read-payload": {
 "properties": {
 "path": {
-"description": "specifies the location to fill data in. if path not provided,\npayload will read/write from/into a temp file, temp file will be deleted after writing",
+"description": "By default, disk-read-payload reads from the root filesystem device.\nThe disk-write-payload and disk-fill actions default to a temporary file in the chaosd working directory.",
+"minLength": 1,
 "type": "string"
 },
 "payload-process-num": {
-"description": "specifies the number of process work on writing, default 1, only 1-255 is valid value",
+"description": "Number of concurrent read or write processes. Specify a value from 1 to 255.",
 "type": "integer"
 },
 "size": {
-"description": "specifies how many units of data will write into the file path. support unit: c=1, w=2, b=512, kB=1000,\nK=1024, MB=1000*1000, M=1024*1024, GB=1000*1000*1000, G=1024*1024*1024 BYTES. example : 1M | 512kB",
+"description": "Amount of data to read, write, or allocate, for example 1MiB or 512kB. Bare integers are MiB.",
 "type": "string"
 }
 },
@@ -2085,28 +2091,30 @@
 "disk-write-payload": {
 "properties": {
 "path": {
-"description": "specifies the location to fill data in. if path not provided,\npayload will read/write from/into a temp file, temp file will be deleted after writing",
+"description": "By default, disk-read-payload reads from the root filesystem device.\nThe disk-write-payload and disk-fill actions default to a temporary file in the chaosd working directory.",
+"minLength": 1,
 "type": "string"
 },
 "payload-process-num": {
-"description": "specifies the number of process work on writing, default 1, only 1-255 is valid value",
+"description": "Number of concurrent read or write processes. Specify a value from 1 to 255.",
 "type": "integer"
 },
 "size": {
-"description": "specifies how many units of data will write into the file path. support unit: c=1, w=2, b=512, kB=1000,\nK=1024, MB=1000*1000, M=1024*1024, GB=1000*1000*1000, G=1024*1024*1024 BYTES. example : 1M | 512kB",
+"description": "Amount of data to read, write, or allocate, for example 1MiB or 512kB. Bare integers are MiB.",
 "type": "string"
 }
 },
 "type": "object"
 },
 "duration": {
-"description": "Duration represents the duration of the chaos action",
+"description": "Optional experiment duration. If set, use a positive duration such as 30s.",
 "type": "string"
 },
 "file-append": {
 "properties": {
 "count": {
 "description": "Count is the number of times to append the data.",
+"minimum": 1,
 "type": "integer"
 },
 "data": {
@@ -2124,10 +2132,12 @@
 "properties": {
 "dir-name": {
 "description": "DirName is the directory name to create or delete.",
+"minLength": 1,
 "type": "string"
 },
 "file-name": {
 "description": "FileName is the name of the file to be created, modified, deleted, renamed, or appended.",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -2137,10 +2147,12 @@
 "properties": {
 "dir-name": {
 "description": "DirName is the directory name to create or delete.",
+"minLength": 1,
 "type": "string"
 },
 "file-name": {
 "description": "FileName is the name of the file to be created, modified, deleted, renamed, or appended.",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -2198,19 +2210,24 @@
 "properties": {
 "code": {
 "description": "Code is a rule to select target by http status code in response",
+"minLength": 1,
 "type": "string"
 },
 "method": {
 "description": "HTTP method",
+"minLength": 1,
 "type": "string"
 },
 "path": {
 "description": "Match path of Uri with wildcard matches",
+"minLength": 1,
 "type": "string"
 },
 "port": {
 "description": "The TCP port that the target service listens on",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "proxy_ports": {
@@ -2244,6 +2261,7 @@
 "properties": {
 "code": {
 "description": "Code is a rule to select target by http status code in response",
+"minLength": 1,
 "type": "string"
 },
 "delay": {
@@ -2252,15 +2270,19 @@
 },
 "method": {
 "description": "HTTP method",
+"minLength": 1,
 "type": "string"
 },
 "path": {
 "description": "Match path of Uri with wildcard matches",
+"minLength": 1,
 "type": "string"
 },
 "port": {
 "description": "The TCP port that the target service listens on",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "proxy_ports": {
@@ -2303,7 +2325,7 @@
 "jvm-exception": {
 "properties": {
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "exception": {
@@ -2311,7 +2333,7 @@
 "type": "string"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "pid": {
@@ -2319,8 +2341,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -2333,8 +2357,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -2343,7 +2369,7 @@
 "jvm-latency": {
 "properties": {
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "latency": {
@@ -2351,7 +2377,7 @@
 "type": "integer"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "pid": {
@@ -2359,8 +2385,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -2389,8 +2417,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "sqlType": {
@@ -2407,11 +2437,11 @@
 "jvm-return": {
 "properties": {
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "pid": {
@@ -2419,8 +2449,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "value": {
@@ -2437,8 +2469,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "rule-data": {
@@ -2463,8 +2497,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -2608,6 +2644,7 @@
 "network-bandwidth": {
 "properties": {
 "buffer": {
+"description": "Burst size in bytes.",
 "format": "int32",
 "minimum": 1,
 "type": "integer"
@@ -2622,19 +2659,25 @@
 "type": "string"
 },
 "limit": {
+"description": "Queue limit in bytes.",
 "format": "int32",
 "minimum": 1,
 "type": "integer"
 },
 "minburst": {
+"description": "Peak burst size in bytes. Requires peakrate.",
 "format": "int32",
+"minimum": 1,
 "type": "integer"
 },
 "peakrate": {
+"description": "Peak rate in bits/s. Requires minburst.",
 "format": "int64",
+"minimum": 1,
 "type": "integer"
 },
 "rate": {
+"description": "Byte rate limit, e.g. 10mbps.",
 "type": "string"
 }
 },
@@ -2649,6 +2692,7 @@
 "properties": {
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -2656,7 +2700,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -2676,7 +2720,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -2685,11 +2729,12 @@
 "network-delay": {
 "properties": {
 "accept-tcp-flags": {
-"description": "only the packet which match the tcp flag can be accepted, others will be dropped.\nonly set when the IPProtocol is tcp, used for partition.",
+"description": "The network-delay action ignores TCP flags. If you set this field, set ip-protocol to tcp.",
 "type": "string"
 },
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -2697,7 +2742,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -2714,6 +2759,7 @@
 },
 "jitter": {
 "description": "jitter time, time units: ns, us (or µs), ms, s, m, h.",
+"minLength": 1,
 "type": "string"
 },
 "latency": {
@@ -2721,7 +2767,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -2731,14 +2777,17 @@
 "properties": {
 "dns-domain-name": {
 "description": "map this host to specified IP",
+"minLength": 1,
 "type": "string"
 },
 "dns-ip": {
 "description": "map specified host to this IP address",
+"minLength": 1,
 "type": "string"
 },
 "dns-server": {
 "description": "update the DNS server in /etc/resolv.conf with this value",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -2751,16 +2800,21 @@
 "type": "string"
 },
 "duration": {
-"description": "NIC down time, time units: ns, us (or µs), ms, s, m, h.",
+"description": "Time until automatic recovery. Use a positive duration or seconds, e.g. 30s or 30.",
 "type": "string"
 }
 },
+"required": [
+"device",
+"duration"
+],
 "type": "object"
 },
 "network-duplicate": {
 "properties": {
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -2768,7 +2822,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -2788,7 +2842,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -2797,7 +2851,7 @@
 "network-flood": {
 "properties": {
 "duration": {
-"description": "The number of seconds to run the iperf test",
+"description": "Traffic duration, at least 10ms. A bare number means seconds.",
 "type": "string"
 },
 "ip-address": {
@@ -2805,8 +2859,9 @@
 "type": "string"
 },
 "parallel": {
-"description": "The number of iperf parallel client threads to run",
+"description": "Parallel iperf streams. Defaults to 1.",
 "format": "int32",
+"minimum": 1,
 "type": "integer"
 },
 "port": {
@@ -2814,7 +2869,7 @@
 "type": "string"
 },
 "rate": {
-"description": "The speed of network traffic, allows bps, kbps, mbps, gbps, tbps unit. bps means bytes per second",
+"description": "Positive iperf rate, e.g. 1m for 1 Mbit/s or 1000pps for packets per second.",
 "type": "string"
 }
 },
@@ -2828,6 +2883,7 @@
 "properties": {
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -2835,7 +2891,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -2855,7 +2911,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -2864,7 +2920,7 @@
 "network-partition": {
 "properties": {
 "accept-tcp-flags": {
-"description": "only the packet which match the tcp flag can be accepted, others will be dropped.\nonly set when the IPProtocol is tcp, used for partition.",
+"description": "Allow TCP packets with matching flags through the partition.\nIf you set this field, set ip-protocol to tcp.",
 "type": "string"
 },
 "device": {
@@ -2872,19 +2928,19 @@
 "type": "string"
 },
 "direction": {
-"description": "specifies the partition direction, values can be 'from', 'to'.\n'from' means packets coming from the 'IPAddress' or 'Hostname' and going to your server,\n'to' means packets originating from your server and going to the 'IPAddress' or 'Hostname'.",
+"description": "Block incoming (from), outgoing (to), or both directions.",
 "type": "string"
 },
 "hostname": {
-"description": "only impact traffic to these hostnames",
+"description": "Hostnames to isolate.",
 "type": "string"
 },
 "ip-address": {
-"description": "only impact egress traffic to these IP addresses",
+"description": "IP addresses or CIDRs to isolate.",
 "type": "string"
 },
 "ip-protocol": {
-"description": "only impact egress traffic to these IP addresses",
+"description": "Protocol affected by the partition. Supported values are tcp, udp, icmp, and all.",
 "type": "string"
 }
 },
@@ -2914,7 +2970,8 @@
 "type": "string"
 },
 "cacheSize": {
-"description": "The size of `maxmemory`",
+"description": "Redis maxmemory in bytes or with a unit, e.g. 100mb. Use 0 to remove the limit.",
+"minLength": 1,
 "type": "string"
 },
 "password": {
@@ -2923,6 +2980,7 @@
 },
 "percent": {
 "description": "Specifies maxmemory as a percentage of the original value",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -2981,7 +3039,7 @@
 "type": "string"
 },
 "flushConfig": {
-"description": "The control flag determines whether to flush config",
+"description": "Save the Sentinel configuration before shutdown. Defaults to true in chaosd.",
 "type": "boolean"
 },
 "password": {
@@ -3006,7 +3064,7 @@
 "type": "string"
 },
 "flushConfig": {
-"description": "The control flag determines whether to flush config",
+"description": "Save the Sentinel configuration before shutdown. Defaults to true in chaosd.",
 "type": "boolean"
 },
 "password": {
@@ -3101,7 +3159,7 @@
 "stress-cpu": {
 "properties": {
 "load": {
-"description": "specifies P percent loading per CPU worker. 0 is effectively a sleep (no load) and 100 is full loading.",
+"description": "Target CPU load per worker, expressed as a percentage from 1 to 100.",
 "type": "integer"
 },
 "options": {
@@ -3112,7 +3170,7 @@
 "type": "array"
 },
 "workers": {
-"description": "specifies N workers to apply the stressor.",
+"description": "Number of CPU workers to run. A negative value starts one worker per online CPU. Zero is invalid.",
 "type": "integer"
 }
 },
@@ -3121,21 +3179,32 @@
 "stress-mem": {
 "properties": {
 "options": {
-"description": "extend stress-ng options",
+"description": "Deprecated: rejected at admission. Use size, workers and time instead.",
 "items": {
 "type": "string"
 },
 "type": "array"
 },
 "size": {
-"description": "specifies N bytes consumed per vm worker, default is the total available memory.\nOne can specify the size as % of total available memory or in units of B, KB/KiB, MB/MiB, GB/GiB, TB/TiB..",
+"description": "Total memory across all workers. Use a fixed size such as 100MiB. Bare numbers are bytes.",
 "type": "string"
+},
+"time": {
+"description": "Time to reach the target allocation, such as 5s. Defaults to 0s (allocate immediately).",
+"minLength": 1,
+"type": "string"
+},
+"workers": {
+"description": "Number of workers sharing the total allocation. Defaults to 1.",
+"minimum": 1,
+"type": "integer"
 }
 },
 "type": "object"
 },
 "uid": {
-"description": "the experiment ID",
+"description": "Experiment UUID. Omit in Workflow and Schedule templates.",
+"minLength": 1,
 "type": "string"
 },
 "user_defined": {
@@ -3169,7 +3238,13 @@
 "action",
 "mode"
 ],
-"type": "object"
+"type": "object",
+"x-kubernetes-validations": [
+{
+"message": "signal must be positive",
+"rule": "self.action != 'process' || !has(self.process) || (has(self.process.signal) && self.process.signal > 0)"
+}
+]
 },
 "podChaos": {
 "description": "PodChaosSpec defines the attributes that a user creates on a chaos experiment about pods.",
@@ -3594,6 +3669,7 @@
 "type": "object"
 },
 "concurrencyPolicy": {
+"default": "Forbid",
 "enum": [
 "Forbid",
 "Allow"
@@ -3849,6 +3925,9 @@
 "properties": {
 "type": {
 "description": "Type represents the patch type, only support `JSON` as [merge patch json](https://tools.ietf.org/html/rfc7396) currently.",
+"enum": [
+"JSON"
+],
 "type": "string"
 },
 "value": {
@@ -4412,7 +4491,7 @@
 "type": "string"
 },
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "containerNames": {
@@ -4447,7 +4526,7 @@
 "type": "string"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "mode": {
@@ -5285,6 +5364,7 @@
 "properties": {
 "clock-ids-slice": {
 "description": "the identifier of the particular clock on which to act.\nMore clock description in linux kernel can be found in man page of clock_getres, clock_gettime, clock_settime.\nMuti clock ids should be split with \",\"",
+"minLength": 1,
 "type": "string"
 },
 "pid": {
@@ -5305,11 +5385,12 @@
 "type": "boolean"
 },
 "path": {
-"description": "specifies the location to fill data in. if path not provided,\npayload will read/write from/into a temp file, temp file will be deleted after writing",
+"description": "By default, disk-read-payload reads from the root filesystem device.\nThe disk-write-payload and disk-fill actions default to a temporary file in the chaosd working directory.",
+"minLength": 1,
 "type": "string"
 },
 "size": {
-"description": "specifies how many units of data will write into the file path. support unit: c=1, w=2, b=512, kB=1000,\nK=1024, MB=1000*1000, M=1024*1024, GB=1000*1000*1000, G=1024*1024*1024 BYTES. example : 1M | 512kB",
+"description": "Amount of data to read, write, or allocate, for example 1MiB or 512kB. Bare integers are MiB.",
 "type": "string"
 }
 },
@@ -5318,15 +5399,16 @@
 "disk-read-payload": {
 "properties": {
 "path": {
-"description": "specifies the location to fill data in. if path not provided,\npayload will read/write from/into a temp file, temp file will be deleted after writing",
+"description": "By default, disk-read-payload reads from the root filesystem device.\nThe disk-write-payload and disk-fill actions default to a temporary file in the chaosd working directory.",
+"minLength": 1,
 "type": "string"
 },
 "payload-process-num": {
-"description": "specifies the number of process work on writing, default 1, only 1-255 is valid value",
+"description": "Number of concurrent read or write processes. Specify a value from 1 to 255.",
 "type": "integer"
 },
 "size": {
-"description": "specifies how many units of data will write into the file path. support unit: c=1, w=2, b=512, kB=1000,\nK=1024, MB=1000*1000, M=1024*1024, GB=1000*1000*1000, G=1024*1024*1024 BYTES. example : 1M | 512kB",
+"description": "Amount of data to read, write, or allocate, for example 1MiB or 512kB. Bare integers are MiB.",
 "type": "string"
 }
 },
@@ -5335,28 +5417,30 @@
 "disk-write-payload": {
 "properties": {
 "path": {
-"description": "specifies the location to fill data in. if path not provided,\npayload will read/write from/into a temp file, temp file will be deleted after writing",
+"description": "By default, disk-read-payload reads from the root filesystem device.\nThe disk-write-payload and disk-fill actions default to a temporary file in the chaosd working directory.",
+"minLength": 1,
 "type": "string"
 },
 "payload-process-num": {
-"description": "specifies the number of process work on writing, default 1, only 1-255 is valid value",
+"description": "Number of concurrent read or write processes. Specify a value from 1 to 255.",
 "type": "integer"
 },
 "size": {
-"description": "specifies how many units of data will write into the file path. support unit: c=1, w=2, b=512, kB=1000,\nK=1024, MB=1000*1000, M=1024*1024, GB=1000*1000*1000, G=1024*1024*1024 BYTES. example : 1M | 512kB",
+"description": "Amount of data to read, write, or allocate, for example 1MiB or 512kB. Bare integers are MiB.",
 "type": "string"
 }
 },
 "type": "object"
 },
 "duration": {
-"description": "Duration represents the duration of the chaos action",
+"description": "Optional experiment duration. If set, use a positive duration such as 30s.",
 "type": "string"
 },
 "file-append": {
 "properties": {
 "count": {
 "description": "Count is the number of times to append the data.",
+"minimum": 1,
 "type": "integer"
 },
 "data": {
@@ -5374,10 +5458,12 @@
 "properties": {
 "dir-name": {
 "description": "DirName is the directory name to create or delete.",
+"minLength": 1,
 "type": "string"
 },
 "file-name": {
 "description": "FileName is the name of the file to be created, modified, deleted, renamed, or appended.",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -5387,10 +5473,12 @@
 "properties": {
 "dir-name": {
 "description": "DirName is the directory name to create or delete.",
+"minLength": 1,
 "type": "string"
 },
 "file-name": {
 "description": "FileName is the name of the file to be created, modified, deleted, renamed, or appended.",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -5448,19 +5536,24 @@
 "properties": {
 "code": {
 "description": "Code is a rule to select target by http status code in response",
+"minLength": 1,
 "type": "string"
 },
 "method": {
 "description": "HTTP method",
+"minLength": 1,
 "type": "string"
 },
 "path": {
 "description": "Match path of Uri with wildcard matches",
+"minLength": 1,
 "type": "string"
 },
 "port": {
 "description": "The TCP port that the target service listens on",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "proxy_ports": {
@@ -5494,6 +5587,7 @@
 "properties": {
 "code": {
 "description": "Code is a rule to select target by http status code in response",
+"minLength": 1,
 "type": "string"
 },
 "delay": {
@@ -5502,15 +5596,19 @@
 },
 "method": {
 "description": "HTTP method",
+"minLength": 1,
 "type": "string"
 },
 "path": {
 "description": "Match path of Uri with wildcard matches",
+"minLength": 1,
 "type": "string"
 },
 "port": {
 "description": "The TCP port that the target service listens on",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "proxy_ports": {
@@ -5553,7 +5651,7 @@
 "jvm-exception": {
 "properties": {
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "exception": {
@@ -5561,7 +5659,7 @@
 "type": "string"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "pid": {
@@ -5569,8 +5667,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -5583,8 +5683,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -5593,7 +5695,7 @@
 "jvm-latency": {
 "properties": {
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "latency": {
@@ -5601,7 +5703,7 @@
 "type": "integer"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "pid": {
@@ -5609,8 +5711,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -5639,8 +5743,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "sqlType": {
@@ -5657,11 +5763,11 @@
 "jvm-return": {
 "properties": {
 "class": {
-"description": "Java class",
+"description": "Target class. Required for exception, latency and return.",
 "type": "string"
 },
 "method": {
-"description": "the method in Java class",
+"description": "Target method. Required for exception, latency and return.",
 "type": "string"
 },
 "pid": {
@@ -5669,8 +5775,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "value": {
@@ -5687,8 +5795,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 },
 "rule-data": {
@@ -5713,8 +5823,10 @@
 "type": "integer"
 },
 "port": {
-"description": "the port of agent server, default 9277",
+"description": "The agent server port. If omitted, chaosd uses 9288.",
 "format": "int32",
+"maximum": 65535,
+"minimum": 1,
 "type": "integer"
 }
 },
@@ -5858,6 +5970,7 @@
 "network-bandwidth": {
 "properties": {
 "buffer": {
+"description": "Burst size in bytes.",
 "format": "int32",
 "minimum": 1,
 "type": "integer"
@@ -5872,19 +5985,25 @@
 "type": "string"
 },
 "limit": {
+"description": "Queue limit in bytes.",
 "format": "int32",
 "minimum": 1,
 "type": "integer"
 },
 "minburst": {
+"description": "Peak burst size in bytes. Requires peakrate.",
 "format": "int32",
+"minimum": 1,
 "type": "integer"
 },
 "peakrate": {
+"description": "Peak rate in bits/s. Requires minburst.",
 "format": "int64",
+"minimum": 1,
 "type": "integer"
 },
 "rate": {
+"description": "Byte rate limit, e.g. 10mbps.",
 "type": "string"
 }
 },
@@ -5899,6 +6018,7 @@
 "properties": {
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -5906,7 +6026,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -5926,7 +6046,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -5935,11 +6055,12 @@
 "network-delay": {
 "properties": {
 "accept-tcp-flags": {
-"description": "only the packet which match the tcp flag can be accepted, others will be dropped.\nonly set when the IPProtocol is tcp, used for partition.",
+"description": "The network-delay action ignores TCP flags. If you set this field, set ip-protocol to tcp.",
 "type": "string"
 },
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -5947,7 +6068,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -5964,6 +6085,7 @@
 },
 "jitter": {
 "description": "jitter time, time units: ns, us (or µs), ms, s, m, h.",
+"minLength": 1,
 "type": "string"
 },
 "latency": {
@@ -5971,7 +6093,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -5981,14 +6103,17 @@
 "properties": {
 "dns-domain-name": {
 "description": "map this host to specified IP",
+"minLength": 1,
 "type": "string"
 },
 "dns-ip": {
 "description": "map specified host to this IP address",
+"minLength": 1,
 "type": "string"
 },
 "dns-server": {
 "description": "update the DNS server in /etc/resolv.conf with this value",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -6001,16 +6126,21 @@
 "type": "string"
 },
 "duration": {
-"description": "NIC down time, time units: ns, us (or µs), ms, s, m, h.",
+"description": "Time until automatic recovery. Use a positive duration or seconds, e.g. 30s or 30.",
 "type": "string"
 }
 },
+"required": [
+"device",
+"duration"
+],
 "type": "object"
 },
 "network-duplicate": {
 "properties": {
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -6018,7 +6148,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -6038,7 +6168,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -6047,7 +6177,7 @@
 "network-flood": {
 "properties": {
 "duration": {
-"description": "The number of seconds to run the iperf test",
+"description": "Traffic duration, at least 10ms. A bare number means seconds.",
 "type": "string"
 },
 "ip-address": {
@@ -6055,8 +6185,9 @@
 "type": "string"
 },
 "parallel": {
-"description": "The number of iperf parallel client threads to run",
+"description": "Parallel iperf streams. Defaults to 1.",
 "format": "int32",
+"minimum": 1,
 "type": "integer"
 },
 "port": {
@@ -6064,7 +6195,7 @@
 "type": "string"
 },
 "rate": {
-"description": "The speed of network traffic, allows bps, kbps, mbps, gbps, tbps unit. bps means bytes per second",
+"description": "Positive iperf rate, e.g. 1m for 1 Mbit/s or 1000pps for packets per second.",
 "type": "string"
 }
 },
@@ -6078,6 +6209,7 @@
 "properties": {
 "correlation": {
 "description": "correlation is percentage (10 is 10%)",
+"minLength": 1,
 "type": "string"
 },
 "device": {
@@ -6085,7 +6217,7 @@
 "type": "string"
 },
 "egress-port": {
-"description": "only impact egress traffic to these destination ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Destination ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 },
 "hostname": {
@@ -6105,7 +6237,7 @@
 "type": "string"
 },
 "source-port": {
-"description": "only impact egress traffic from these source ports, use a ',' to separate or to indicate the range, such as 80, 8001:8010.\nit can only be used in conjunction with -p tcp or -p udp",
+"description": "Source ports, e.g. 80,8001:8010. Requires TCP or UDP.",
 "type": "string"
 }
 },
@@ -6114,7 +6246,7 @@
 "network-partition": {
 "properties": {
 "accept-tcp-flags": {
-"description": "only the packet which match the tcp flag can be accepted, others will be dropped.\nonly set when the IPProtocol is tcp, used for partition.",
+"description": "Allow TCP packets with matching flags through the partition.\nIf you set this field, set ip-protocol to tcp.",
 "type": "string"
 },
 "device": {
@@ -6122,19 +6254,19 @@
 "type": "string"
 },
 "direction": {
-"description": "specifies the partition direction, values can be 'from', 'to'.\n'from' means packets coming from the 'IPAddress' or 'Hostname' and going to your server,\n'to' means packets originating from your server and going to the 'IPAddress' or 'Hostname'.",
+"description": "Block incoming (from), outgoing (to), or both directions.",
 "type": "string"
 },
 "hostname": {
-"description": "only impact traffic to these hostnames",
+"description": "Hostnames to isolate.",
 "type": "string"
 },
 "ip-address": {
-"description": "only impact egress traffic to these IP addresses",
+"description": "IP addresses or CIDRs to isolate.",
 "type": "string"
 },
 "ip-protocol": {
-"description": "only impact egress traffic to these IP addresses",
+"description": "Protocol affected by the partition. Supported values are tcp, udp, icmp, and all.",
 "type": "string"
 }
 },
@@ -6164,7 +6296,8 @@
 "type": "string"
 },
 "cacheSize": {
-"description": "The size of `maxmemory`",
+"description": "Redis maxmemory in bytes or with a unit, e.g. 100mb. Use 0 to remove the limit.",
+"minLength": 1,
 "type": "string"
 },
 "password": {
@@ -6173,6 +6306,7 @@
 },
 "percent": {
 "description": "Specifies maxmemory as a percentage of the original value",
+"minLength": 1,
 "type": "string"
 }
 },
@@ -6231,7 +6365,7 @@
 "type": "string"
 },
 "flushConfig": {
-"description": "The control flag determines whether to flush config",
+"description": "Save the Sentinel configuration before shutdown. Defaults to true in chaosd.",
 "type": "boolean"
 },
 "password": {
@@ -6256,7 +6390,7 @@
 "type": "string"
 },
 "flushConfig": {
-"description": "The control flag determines whether to flush config",
+"description": "Save the Sentinel configuration before shutdown. Defaults to true in chaosd.",
 "type": "boolean"
 },
 "password": {
@@ -6351,7 +6485,7 @@
 "stress-cpu": {
 "properties": {
 "load": {
-"description": "specifies P percent loading per CPU worker. 0 is effectively a sleep (no load) and 100 is full loading.",
+"description": "Target CPU load per worker, expressed as a percentage from 1 to 100.",
 "type": "integer"
 },
 "options": {
@@ -6362,7 +6496,7 @@
 "type": "array"
 },
 "workers": {
-"description": "specifies N workers to apply the stressor.",
+"description": "Number of CPU workers to run. A negative value starts one worker per online CPU. Zero is invalid.",
 "type": "integer"
 }
 },
@@ -6371,21 +6505,32 @@
 "stress-mem": {
 "properties": {
 "options": {
-"description": "extend stress-ng options",
+"description": "Deprecated: rejected at admission. Use size, workers and time instead.",
 "items": {
 "type": "string"
 },
 "type": "array"
 },
 "size": {
-"description": "specifies N bytes consumed per vm worker, default is the total available memory.\nOne can specify the size as % of total available memory or in units of B, KB/KiB, MB/MiB, GB/GiB, TB/TiB..",
+"description": "Total memory across all workers. Use a fixed size such as 100MiB. Bare numbers are bytes.",
 "type": "string"
+},
+"time": {
+"description": "Time to reach the target allocation, such as 5s. Defaults to 0s (allocate immediately).",
+"minLength": 1,
+"type": "string"
+},
+"workers": {
+"description": "Number of workers sharing the total allocation. Defaults to 1.",
+"minimum": 1,
+"type": "integer"
 }
 },
 "type": "object"
 },
 "uid": {
-"description": "the experiment ID",
+"description": "Experiment UUID. Omit in Workflow and Schedule templates.",
+"minLength": 1,
 "type": "string"
 },
 "user_defined": {
@@ -6419,7 +6564,13 @@
 "action",
 "mode"
 ],
-"type": "object"
+"type": "object",
+"x-kubernetes-validations": [
+{
+"message": "signal must be positive",
+"rule": "self.action != 'process' || !has(self.process) || (has(self.process.signal) && self.process.signal > 0)"
+}
+]
 },
 "podChaos": {
 "description": "PodChaosSpec defines the attributes that a user creates on a chaos experiment about pods.",
@@ -6576,6 +6727,7 @@
 "type": "string"
 },
 "startingDeadlineSeconds": {
+"exclusiveMinimum": true,
 "format": "int64",
 "minimum": 0,
 "nullable": true,
